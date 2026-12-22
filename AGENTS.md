@@ -75,8 +75,9 @@ songs are fine. Otherwise ask which of these they want:
 - **A song made for them.** Write a script that computes it from waves and noise,
   with no samples and no melody of somebody else's, or use a music generator
   whose terms let the person publish what it makes: read them first, above all
-  for a free plan. You can measure how loud a song is and whether it clips, but
-  not whether it is any good, so have the person listen before it goes in.
+  for a free plan. You can measure whether a song clips and how loud it is (-16
+  LUFS is as loud as "Sea Glass"), but not whether it is any good, so have the
+  person listen to it, and name it, before it is published.
 - **A song that is free to publish.** It is in the public domain, under CC0, or
   under a licence that lets anyone share it, such as CC BY, with the credit that
   it asks for; one with NC in its name is not for a commercial site.
@@ -90,11 +91,13 @@ songs are fine. Otherwise ask which of these they want:
 Then, for each song:
 
 1. Put it into `windows/music/` as an MP3, under a name of letters, digits, "-"
-   and "_" alone. This makes one from any other kind, and leaves out the picture
-   and the tags, which may hold personal details:
+   and "_" alone. Make it with this command, even from an MP3: it leaves out the
+   picture and the tags, which may hold personal details.
    `ffmpeg -i a-song.wav -vn -map_metadata -1 windows/music/a-song.mp3`
 2. Enter it in `media.json`: as `source` who made it and the address it comes
-   from, or how it was made, and as `terms` its licence.
+   from, or how it was made, and as `terms` the name and address of its licence.
+   For the person's own song, or one made for them, ask what others may do with
+   it: `LICENSE` stands for MIT, which lets anyone use it.
 3. Add it to `tracks` in `content/music.js`, in the order the songs should play:
    `file`, `title` and `artist`, and `album` and `year` if they are known. Give a
    downloaded one a `source` too, the address of the page with its licence: the
@@ -174,7 +177,8 @@ through its last section, and never write a key into a file, a commit or a chat.
   comes from and under which terms. The leak scan refuses one that does not.
 - Types are JSDoc comments, checked by `tsc`. Formatting is Prettier's.
 - The code a first visit loads stays under 80 KB, compressed.
-- A change that a visitor can see comes with a test that fails without it.
+- A change in how the desktop looks or works comes with a test that fails
+  without it. A new song, note or project needs none.
 - Keys, tokens and local paths never go into the repository, and personal
   details only on purpose. The leak scan looks for them in the files, every
   commit and the build, and stops an email address too: one meant to be public
