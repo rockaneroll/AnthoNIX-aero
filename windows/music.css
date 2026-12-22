@@ -321,6 +321,7 @@
   color: #6a8299;
   font-variant-numeric: tabular-nums;
   text-align: right;
+  white-space: nowrap;
 }
 
 .music-title {

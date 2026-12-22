@@ -426,10 +426,17 @@ test('the song in hand is in sight, in a long list too', async ({
   const how = info.project.use.hasTouch ? 'tap' : 'click';
   await again(
     page,
-    [...'abcdefghijkl'].map((x) => ({ ...tracks[0], video: `long-list-${x}` })),
+    [...Array(120).keys()].map((n) => ({
+      ...tracks[0],
+      video: `long-list-${n}`,
+    })),
   );
-  const last = page.locator('.music-row').last();
+  const rows = page.locator('.music-row');
+  const last = rows.last();
   await expect(last).not.toBeInViewport();
+  // A number of three digits keeps to its line.
+  const height = (await rows.first().boundingBox())?.height ?? 0;
+  expect((await last.boundingBox())?.height).toBeCloseTo(height, 0);
   // From the first song, Previous goes round to the last.
   await press(page, how, page.getByRole('button', { name: 'Previous' }));
   await expect(last).toHaveAttribute('data-playing');
