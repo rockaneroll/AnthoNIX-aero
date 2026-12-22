@@ -30,8 +30,8 @@ forked, and to be read and driven by AI agents.
 - **Music**, a player as the media players of that time were: the picture
   above, the list of songs, and a bar of dark glass with a round play button
   that glows blue. The songs play in YouTube's own player, which comes when
-  the window opens and is silent until you press Play; its picture follows a
-  few seconds into a song.
+  the window opens and is silent until you press Play. A song plays alone,
+  under its cover, and one button shows its video at once.
 - **A Shell window**, a command line for anyone who would rather type: `dir`,
   `start`, `type`, `ask`, `date` and more.
 - **Your content as data.** A person, their projects and their notes live in

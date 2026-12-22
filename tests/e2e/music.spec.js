@@ -157,6 +157,7 @@ test('Play starts the song that is ready, and the buttons and the picture follow
 }, info) => {
   const how = info.project.use.hasTouch ? 'tap' : 'click';
   const frame = page.locator('.music-frame');
+  await press(page, how, page.getByRole('button', { name: 'Video' }));
   await press(page, how);
   await expect(playButton(page)).toHaveAttribute('aria-label', 'Pause');
   await expect(page.locator('.music-clock')).toContainText('/ 3:20');
@@ -184,6 +185,70 @@ test('Play starts the song that is ready, and the buttons and the picture follow
   await expect(playButton(page)).toHaveAttribute('aria-label', 'Play');
   await expect(frame).toHaveCSS('opacity', '0');
   expect(await heard(page)).toContain('pauseVideo []');
+});
+
+test('a song plays alone, under its cover; Video shows its picture at once, and the song runs on', async ({
+  page,
+}, info) => {
+  const how = info.project.use.hasTouch ? 'tap' : 'click';
+  const video = page.getByRole('button', { name: 'Video' });
+  /** What lies in front on the stage. The frame is inert, which would hide it from the question. */
+  const front = () =>
+    page.locator('.music-frame').evaluate((node) => {
+      const frame = /** @type {HTMLElement} */ (node);
+      const { left, top } = frame.getBoundingClientRect();
+      frame.inert = false;
+      const found = document.elementFromPoint(left + 20, top + 20);
+      frame.inert = true;
+      return found?.className;
+    });
+  await press(page, how);
+  await expect(page.locator('.music')).toHaveAttribute('data-on');
+  const told = await heard(page);
+  expect(await front()).toBe('music-cover');
+  // Nothing shines through it, nor with a contrast theme, which takes the gradient away and leaves only a colour.
+  const cover = page.locator('.music-cover');
+  await expect(cover).toHaveCSS('background-image', /gradient/);
+  await page.emulateMedia({ forcedColors: 'active' });
+  await expect(cover).toHaveCSS('background-color', /^rgb\(/);
+  await page.emulateMedia({ forcedColors: 'none' });
+  await press(page, how, video);
+  await expect(video).toHaveAttribute('aria-pressed', 'true');
+  expect(await front()).toBe('music-frame');
+  await press(page, how, video);
+  await expect(video).toHaveAttribute('aria-pressed', 'false');
+  expect(await front()).toBe('music-cover');
+  // The player has been told nothing of all this, and plays.
+  expect(await heard(page)).toEqual(told);
+  await expect(playButton(page)).toHaveAttribute('aria-label', 'Pause');
+});
+
+test('every button of the bar is in full sight, on the narrowest phone too', async ({
+  page,
+}, info) => {
+  const touch = Boolean(info.project.use.hasTouch);
+  if (touch) await page.setViewportSize({ width: 320, height: 568 });
+  await expect(page.getByRole('button', { name: 'Video' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Mute' })).toBeVisible({
+    visible: !touch,
+  });
+  const { room, aside } = await page.locator('.music-bar').evaluate((bar) => {
+    const { left, right } = bar.getBoundingClientRect();
+    const [first, last, play] = [
+      '.music-shuffle',
+      '.music-screen',
+      '.music-play',
+    ].map((name) =>
+      /** @type {Element} */ (bar.querySelector(name)).getBoundingClientRect(),
+    );
+    return {
+      room: Math.min(first.left - left, right - last.right),
+      aside: Math.abs((play.left + play.right) / 2 - (left + right) / 2),
+    };
+  });
+  expect(room).toBeGreaterThanOrEqual(6);
+  // Where a mouse points there is room to keep Play at the middle.
+  if (!touch) expect(aside).toBeLessThan(1);
 });
 
 test('the first press may be on any song: a double click, or a tap on a phone, plays it', async ({
@@ -281,9 +346,11 @@ test('the volume and the mute button reach the player, and closing the window st
       .toEqual(expect.arrayContaining(['setVolume [40]']));
   }
   const mute = page.getByRole('button', { name: 'Mute' });
-  await press(page, how, mute);
-  await expect(mute).toHaveAttribute('aria-pressed', 'true');
-  await expect.poll(() => heard(page)).toContain('mute []');
+  if (await mute.isVisible()) {
+    await mute.click();
+    await expect(mute).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(() => heard(page)).toContain('mute []');
+  }
   await page.keyboard.press('Escape');
   await expect(page.locator('[data-window="music"]')).toHaveCount(0);
   await expect(page.locator('.music-frame')).toHaveCount(0);

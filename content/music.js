@@ -1,6 +1,6 @@
-// The songs of the Music window. Each is a video on YouTube, played by YouTube's own player inside the window, with
-// its picture in sight a few seconds into the song; nothing of the music itself is kept here. Put your own songs in, in
-// the order they should play: `video` is the id at the end of a YouTube address, and `album` and `year` may be left out.
+// The songs of the Music window. Each is a video on YouTube, played by YouTube's own player inside the window, under a
+// cover until a press on Video; nothing of the music itself is kept here. Put your own songs in, in the order they
+// should play: `video` is the id at the end of a YouTube address, and `album` and `year` may be left out.
 
 /** @type {import('../src/types.js').Music} */
 export default {

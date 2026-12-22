@@ -56,6 +56,14 @@
   text-align: center;
 }
 
+/* Until a press on Video the cover lies over the picture, which runs on under it. A contrast theme takes the gradients
+   away and puts a colour of its own in the place of the black. */
+.music:not([data-video]) .music-cover {
+  z-index: 1;
+  background: inherit;
+  background-color: #000;
+}
+
 .music-disc {
   display: grid;
   place-items: center;
@@ -152,7 +160,7 @@
 }
 
 .music-volume {
-  width: 84px;
+  width: 78px;
 }
 
 .music-seek:disabled {
@@ -464,11 +472,15 @@
   );
 }
 
-/* A finger needs room; on a phone the volume is the phone's own. */
+/* A finger needs room, so Mute gives way: a phone and a tablet have keys of their own for the volume. */
 @media (pointer: coarse) {
   .music-button {
     width: 44px;
     height: 44px;
+  }
+
+  .music-speaker {
+    display: none;
   }
 
   .music-previous,
@@ -490,6 +502,13 @@
 @media (width < 700px) {
   .music-volume {
     display: none;
+  }
+}
+
+@media (width < 344px) {
+  .music-bar {
+    gap: 2px;
+    padding: 0 6px;
   }
 }
 

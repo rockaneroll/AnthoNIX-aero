@@ -1,8 +1,8 @@
 // Music: the songs of content/music.js, dressed as the media players of that time were. The picture is above, the
 // list of songs in the middle, and at the foot a bar of dark glass with a round play button between Previous and
 // Next. YouTube's own player plays each song. It is there from the start, because Safari lets a press start a song only
-// in a player that is ready; so YouTube hears of the visit when this window opens, and the cover says so. Its picture
-// comes over the cover while a song plays.
+// in a player that is ready; so YouTube hears of the visit when this window opens, and the cover says so. A song plays
+// alone, under its cover. Its picture runs on underneath, so that a press on Video shows it at once.
 import music from '../content/music.js';
 import { anchor, musicProblems } from '../src/content.js';
 import { el } from '../src/dom.js';
@@ -42,6 +42,7 @@ const GLYPHS = {
     ['M4 9.5h3.5L12 6v12l-4.5-3.5H4z'],
     ['M15.5 9.5l5 5M20.5 9.5l-5 5', true],
   ],
+  screen: [['M4 5.5h16v11H4zM9 20h6', true], ['M10.5 8.5v5l4-2.5z']],
   note: [
     ['M9 18.5V6.5l10-2.5v11'],
     [
@@ -176,6 +177,7 @@ export function render(host) {
     value: '80',
     'aria-label': 'Volume',
   });
+  const picture = button('screen', 'Video', { 'aria-pressed': 'false' });
   const said = el('p', { class: 'visually-hidden', 'aria-live': 'polite' });
 
   host.append(
@@ -194,7 +196,7 @@ export function render(host) {
       { class: 'music-bar' },
       el('div', { class: 'music-modes' }, shuffle, repeat),
       el('div', { class: 'music-transport' }, previous, play, next),
-      el('div', { class: 'music-sound' }, mute, volume),
+      el('div', { class: 'music-sound' }, mute, volume, picture),
     ),
     said,
   );
@@ -399,6 +401,11 @@ export function render(host) {
   volume.addEventListener('input', () => {
     level();
     player.volume(Number(volume.value));
+  });
+  picture.addEventListener('click', () => {
+    const on = !pressed(picture, 'aria-pressed');
+    picture.setAttribute('aria-pressed', String(on));
+    host.toggleAttribute('data-video', on);
   });
   seek.addEventListener('input', () => {
     seeking = true;
