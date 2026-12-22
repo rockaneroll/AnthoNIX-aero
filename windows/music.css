@@ -63,6 +63,11 @@
   height: 50%;
 }
 
+/* The signs change while a song plays, and a press that began on a sign taken away would be lost. */
+.music .glyph {
+  pointer-events: none;
+}
+
 .music-now-title,
 .music-now-more,
 .music-title,

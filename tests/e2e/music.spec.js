@@ -141,6 +141,24 @@ test('a song plays, pauses and jumps; the next follows at its end, past one that
   allowGone(problems);
 });
 
+test('a press on Pause counts, however long the button is held', async ({
+  page,
+}, info) => {
+  test.skip(Boolean(info.project.use.hasTouch), 'a mouse is held down');
+  await open(page, tracks);
+  await playButton(page).click();
+  await expect(clock(page)).toHaveText(/ \/ 0:05$/);
+  const sign = page.locator('.music-play .glyph');
+  await sign.hover({ force: true });
+  await page.mouse.down();
+  // The window shows the song go on meanwhile.
+  const then = (await clock(page).textContent()) ?? '';
+  await expect(clock(page)).not.toHaveText(then);
+  await page.mouse.up();
+  await expect(playButton(page)).toHaveAttribute('aria-label', 'Play');
+  expect(await sound(page)).toMatchObject({ paused: true });
+});
+
 test('the volume and the mute button reach the song', async ({
   page,
 }, info) => {
