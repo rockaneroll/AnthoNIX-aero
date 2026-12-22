@@ -3,7 +3,7 @@
 import { el } from './dom.js';
 
 /** @param {unknown} value @returns {value is Record<string, unknown>} */
-export const isRecord = (value) =>
+const isRecord = (value) =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 /** @param {unknown} value */
 const isText = (value) => typeof value === 'string' && value.trim() !== '';
@@ -47,11 +47,6 @@ const KINDS = {
       typeof v === 'string' &&
       /^windows\/(?!.*\.\.)[\w./-]+\.(mp3|m4a|ogg|opus|wav)$/i.test(v),
     'must be a sound in windows/, such as "windows/music/a-song.mp3", named with letters, digits, ".", "-" and "_" alone',
-  ],
-  video: [
-    (/** @type {unknown} */ v) =>
-      typeof v === 'string' && /^[\w-]{11}$/.test(v),
-    'must be the eleven letters, digits, "-" and "_" at the end of a YouTube address',
   ],
 };
 
@@ -174,20 +169,17 @@ export function musicProblems(music, has = () => true) {
     ];
   music.tracks.forEach((track, i) => {
     const wrong = shapeProblems(file, ['tracks', `entry ${i + 1}`], track, {
-      file: 'sound?',
-      video: 'video?',
+      file: 'sound',
       title: 'text',
       artist: 'text',
       album: 'text?',
       year: 'year?',
+      source: 'address?',
     });
-    if (isRecord(track)) {
-      const at = `${file}: tracks, entry ${i + 1}`;
-      if (Object.hasOwn(track, 'file') === Object.hasOwn(track, 'video'))
-        wrong.push(`${at}: needs a file or a video, and not both`);
-      else if (!wrong.length && track.file && !has(String(track.file)))
-        wrong.push(`${at}, file: there is no file "${track.file}"`);
-    }
+    if (!wrong.length && !has(track.file))
+      wrong.push(
+        `${file}: tracks, entry ${i + 1}, file: there is no file "${track.file}"`,
+      );
     problems.push(...wrong);
   });
   return problems;

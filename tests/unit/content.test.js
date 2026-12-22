@@ -45,20 +45,25 @@ test('the content in the repository is right', () => {
   assert.deepEqual(musicProblems(music), []);
 });
 
-test('a song is a file of the project or a video on YouTube, with a title and an artist; its album and year may be left out', () => {
-  const words = { title: 'A song', artist: 'Someone' };
-  const file = { ...words, file: 'windows/music/a-song.mp3' };
-  const video = { ...words, video: 'the-id-here' };
-  const right = {
-    mix: 'Mine',
-    tracks: [file, video, { ...video, album: 'An album', year: 2001 }],
+test('a song is a file of the project with a title and an artist; its album, its year and its page may be left out', () => {
+  const song = {
+    file: 'windows/music/a-song.mp3',
+    title: 'A song',
+    artist: 'Someone',
   };
+  const more = {
+    album: 'An album',
+    year: 2001,
+    source: 'https://example.com/a-song',
+  };
+  const right = { mix: 'Mine', tracks: [song, { ...song, ...more }] };
   assert.deepEqual(musicProblems(right), []);
   assert.deepEqual(
     musicProblems(right, () => false),
-    [
-      'content/music.js: tracks, entry 1, file: there is no file "windows/music/a-song.mp3"',
-    ],
+    [1, 2].map(
+      (n) =>
+        `content/music.js: tracks, entry ${n}, file: there is no file "windows/music/a-song.mp3"`,
+    ),
   );
   assert.deepEqual(musicProblems({ mix: 'Mine', tracks: [] }), []);
   assert.deepEqual(musicProblems({ mix: 'Mine' }), [
@@ -68,24 +73,22 @@ test('a song is a file of the project or a video on YouTube, with a title and an
     musicProblems({
       mix: '',
       tracks: [
-        { ...video, video: 'https://youtu.be/the-id-here' },
-        { ...video, artist: '', year: 12, extra: true },
-        { ...file, file: 'windows/../a-song.mp3' },
-        { ...file, file: 'windows/a song.mp3' },
-        { ...file, ...video },
-        words,
+        { title: 'A song', artist: 'Someone' },
+        { ...song, artist: '', year: 12, extra: true },
+        { ...song, file: 'windows/../a-song.mp3' },
+        { ...song, file: 'windows/a song.mp3' },
+        { ...song, source: 'example.com/a-song' },
       ],
     }),
     [
       'content/music.js: mix: must be some text',
-      'content/music.js: tracks, entry 1, video: must be the eleven letters, digits, "-" and "_" at the end of a YouTube address',
+      'content/music.js: tracks, entry 1, file: is missing',
       'content/music.js: tracks, entry 2, extra: is not a known field',
       'content/music.js: tracks, entry 2, artist: must be some text',
       'content/music.js: tracks, entry 2, year: must be a year such as 2026',
       'content/music.js: tracks, entry 3, file: must be a sound in windows/, such as "windows/music/a-song.mp3", named with letters, digits, ".", "-" and "_" alone',
       'content/music.js: tracks, entry 4, file: must be a sound in windows/, such as "windows/music/a-song.mp3", named with letters, digits, ".", "-" and "_" alone',
-      'content/music.js: tracks, entry 5: needs a file or a video, and not both',
-      'content/music.js: tracks, entry 6: needs a file or a video, and not both',
+      'content/music.js: tracks, entry 5, source: must be an address that starts with https://, http:// or mailto:',
     ],
   );
 });

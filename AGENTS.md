@@ -34,6 +34,7 @@ every pull request.
 | `aero.config.js`  | Name, texts, tint, logo, wallpaper, startup sound, source address and the list of windows |
 | `content/`        | The person, projects, notes and songs the windows show, as plain data                     |
 | `windows/<id>.js` | One module for each window: `export function render(host, context)`                       |
+| `windows/music/`  | The songs that Music plays, as MP3 files                                                  |
 | `src/`            | The desktop: windows, taskbar, Start menu, clock, startup screen                          |
 | `src/answers.js`  | The assistant's own answers, from `content/` and the configuration; no page needed        |
 | `src/proxy.js`    | The page's side of a proxy: what it sends, and the replies it accepts                     |
@@ -54,44 +55,52 @@ every pull request.
    project's name and logo.
 2. In `content/`, replace the made-up person in `person.js` and set
    `fictional` to `false`; replace the entries of `projects.js` and
-   `notes.js`, and put the person's songs in `music.js`, which comes empty. A
-   new project, note or song is one more entry in its file.
+   `notes.js`, and put songs in `music.js`, as "Adding songs" says. A new
+   project, note or song is one more entry in its file.
 3. For a new logo, change `logo` and run `npm run icons`.
 4. Run `npm run check`. A wrong field stops the build with a line such as
    `content/notes.js: entry 1, date: must be a date such as "2026-12-16"`.
 
 ## Adding songs
 
-Ask the person for their songs: MP3 files of theirs, or names or a playlist to
-look up on YouTube. Each is one entry in `tracks` in `content/music.js`, in the
-order they should play, with a `title`, an `artist`, and an `album` and a `year`
-if they are known.
+Music plays MP3 files and comes with one, "Sea Glass", made for this project from
+sine waves and noise. It is under the MIT licence like the code, so a fork may
+keep it.
 
-- **A file.** Put it into `windows/music/`, a new folder, under a name of
-  letters, digits, "-" and "_" alone, and write
-  `file: 'windows/music/a-song.mp3'`. Enter it in `media.json` too, like the files
-  there, saying where it comes from and under which terms. Whoever visits the
-  site can take it along, so ask whether the person may publish it: they may if
-  they made it, or if its licence says so. Having bought a song is not enough.
-- **A video on YouTube.** Name it by the id at the end of its address:
-  `video: 'the-id-here'`. Search YouTube for the song, write no id from memory,
-  and look each one up:
-  `https://www.youtube.com/oembed?format=json&url=https://www.youtube.com/watch?v=the-id-here`
-  answers with the title and the channel of the video, or with an error if
-  there is none.
+Whoever visits the site can take its files along, so a song goes in only if the
+person may publish the file. That rules out commercial songs: buying one, or
+finding it on a streaming or video site, does not allow it. The person's own
+songs are fine. Otherwise ask which of these they want:
 
-Then run `npm start`, open Music and press Play, and Next for each further song;
-a few seconds of each are enough. One that does not play is marked "Not here",
-and the next one starts: convert the file, or take another video of the song,
-since YouTube does not play every video on other sites. Two things are no fault
-of a song: in Safari the first video that follows a file waits for a press on
-Play, and in a browser that a script drives YouTube may stop a video after about
-a minute.
+- **A song made for them.** Write a script that computes it from waves and noise,
+  with no samples and no melody of somebody else's, or use a music generator
+  whose terms let the person publish what it makes: read them first, above all
+  for a free plan. You can measure how loud a song is and whether it clips, but
+  not whether it is any good, so have the person listen before it goes in.
+- **A song that is free to publish.** It is in the public domain, under CC0, or
+  under a licence that lets anyone share it, such as CC BY, with the credit that
+  it asks for; one with NC in its name is not for a commercial site.
+  [Wikimedia Commons](https://commons.wikimedia.org) takes only free files, and
+  [Openverse](https://openverse.org) searches several collections by licence.
+  Read the licence on the file's own page, never from memory. It has to cover
+  the recording, not only the piece: Bach is in the public domain, most
+  recordings of Bach are not. "Royalty-free" music is often allowed inside a
+  video but not as a file of its own. Ask the person before you download one.
 
-`src/audio.js` plays the files and `src/youtube.js` the videos, and both are told
-the same things and tell the same. To play from elsewhere, write a third module
-like them, and say in `windows/music.js` and in `musicProblems` in
-`src/content.js` which songs it plays.
+Then, for each song:
+
+1. Put it into `windows/music/` as an MP3, under a name of letters, digits, "-"
+   and "_" alone. This makes one from any other kind, and leaves out the picture
+   and the tags, which may hold personal details:
+   `ffmpeg -i a-song.wav -vn -map_metadata -1 windows/music/a-song.mp3`
+2. Enter it in `media.json`: as `source` who made it and the address it comes
+   from, or how it was made, and as `terms` its licence.
+3. Add it to `tracks` in `content/music.js`, in the order the songs should play:
+   `file`, `title` and `artist`, and `album` and `year` if they are known. Give a
+   downloaded one a `source` too, the address of the page with its licence: the
+   player links to it beside the artist.
+4. Run `npm start`, open Music and press Play, and Next for each further song.
+   One marked "Not here" does not play: convert it to MP3 again.
 
 ## Adding a window
 
@@ -155,17 +164,8 @@ through its last section, and never write a key into a file, a commit or a chat.
 - No runtime dependencies. Browser modules only, loaded as they are.
 - The page's Content Security Policy allows its own files and nothing else: no
   inline scripts, no inline styles, no `style` attributes in markup. Set styles
-  with classes, or with `node.style` from code. Two things may come from
-  elsewhere. One is a frame: a window module may export `frames`, the
-  addresses whose pages it shows in a frame, each `https://` and a host, and
-  the build lets those in for the windows in the configuration. Music names
-  YouTube's privacy-enhanced player, `https://www.youtube-nocookie.com`. If any
-  of its songs is a video, it makes the frame when its window opens, silent
-  until a press, because Safari lets a press start a song only in a player that
-  is ready. It talks to the player with messages, and no script of YouTube's
-  runs in the page. The other
-  is the proxy: with `proxy` set, the page may send requests to its origin, and
-  to no other.
+  with classes, or with `node.style` from code. With `proxy` set, the page may
+  also send requests to the proxy's origin, and to no other.
 - No `innerHTML`, except for the project's own drawings in `src/icons.js` and
   the clock face.
 - Relative paths only: the site works under any path, such as a fork's Pages

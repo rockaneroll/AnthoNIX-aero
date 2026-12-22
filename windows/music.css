@@ -19,11 +19,11 @@
   }
 }
 
-/* The display: what plays, where it comes from, and how far it is. */
+/* The display: what plays, and how far it is. */
 .music-now {
   display: grid;
   flex: none;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: 4px 10px;
   padding: 10px 12px 4px;
@@ -87,11 +87,11 @@
   font-size: 12px;
 }
 
-.music-watch {
+.music-source {
   flex: none;
 }
 
-.window-body .music-watch a {
+.window-body .music-source a {
   color: #8cc8ff;
 }
 
@@ -190,77 +190,6 @@
   opacity: 0;
 }
 
-/* The stage takes the rest: the list, and under it the picture of a video, which a press on Video uncovers. */
-.music-stage {
-  position: relative;
-  display: flex;
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow: hidden;
-  background:
-    radial-gradient(
-      ellipse 70% 60% at 50% 45%,
-      rgb(40 110 190 / 55%),
-      transparent 70%
-    ),
-    linear-gradient(#0d1520, #000);
-}
-
-.music-cover {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-}
-
-.music-cover .music-disc {
-  width: 74px;
-  height: 74px;
-}
-
-/* Each time a song starts, goes on or jumps, YouTube lays its title, a pause button and its logo over the picture for
-   about four seconds, and nothing turns them off (measured on 2026-12-22: gone after 4.3 seconds at the latest). So the
-   cover stays that long, and is there again as soon as the song stops. YouTube asks that its player is never smaller
-   than 200 pixels. */
-.music-frame {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  min-height: 200px;
-  border: 0;
-  opacity: 0;
-}
-
-.music[data-on] .music-frame {
-  opacity: 1;
-  transition: opacity 300ms 4.5s;
-}
-
-.music[data-video] .music-stage {
-  min-height: 200px;
-}
-
-.music-songs {
-  z-index: 1;
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-  background: #fff;
-}
-
-.music[data-video] .music-songs {
-  visibility: hidden;
-}
-
-/* With a video among the songs the window comes high enough for its picture, and a window that is moved keeps that. */
-.music-stage:has(.music-frame)::before {
-  height: 200px;
-  content: '';
-}
-
 /* The list: white, as the list of a player was, with the song picked shown as the system showed a selection. */
 .window-body .music-head {
   display: flex;
@@ -298,10 +227,6 @@
   padding: 5px 12px 7px;
   color: #4f6b85;
   font-size: 12px;
-}
-
-.window-body :is(.music-list, .music-note):empty {
-  display: none;
 }
 
 .music-row {
