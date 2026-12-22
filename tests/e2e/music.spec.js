@@ -120,7 +120,8 @@ const sound = (page) =>
     ).sounds.at(-1);
     return {
       paused: audio?.paused,
-      volume: audio?.volume,
+      // WebKit on Linux keeps it in 32 bits: 0.8 comes back as 0.800000011920929.
+      volume: audio && Number(audio.volume.toFixed(2)),
       muted: audio?.muted,
       src: audio?.getAttribute('src'),
     };
