@@ -218,15 +218,22 @@ test('Next, Previous, a double click and Enter play the song asked for, and pass
   allowGone(problems);
 });
 
-test('a first song that is missing is marked, and Play goes on to the next', async ({
+test('a song that is missing is marked and passed over; at the end of the list it stops until somebody presses Play', async ({
   page,
   problems,
 }) => {
-  await open(page, [gone(tracks[0]), tracks[1]]);
+  await open(page, [gone(tracks[0]), tracks[1], gone(tracks[2])]);
   await press(playButton(page));
   await expect(row(page, 1)).toHaveAttribute('data-playing');
   await expect(row(page, 0)).toHaveAttribute('data-failed');
   await expect(row(page, 0)).toContainText('Not here');
+  await expect(clock(page)).toHaveText(/ \/ 0:05$/);
+  await position(page).fill('5');
+  await expect(row(page, 2)).toContainText('Not here');
+  await expect(page.locator('.music-now-title')).toHaveText('Song Three');
+  await expect(playButton(page)).toHaveAttribute('aria-label', 'Play');
+  await press(playButton(page));
+  await expect(row(page, 1)).toHaveAttribute('data-playing');
   allowGone(problems);
 });
 
@@ -336,6 +343,9 @@ test('the song in hand is in sight, in a long list too', async ({ page }) => {
   await press(page.getByRole('button', { name: 'Previous' }));
   await expect(last).toHaveAttribute('data-playing');
   await expect(last).toBeInViewport({ ratio: 0.9 });
+  // And from the last, Next goes round to the first.
+  await press(page.getByRole('button', { name: 'Next' }));
+  await expect(row(page, 0)).toHaveAttribute('data-playing');
 });
 
 test('without songs it says where they go, and nothing can be pressed', async ({

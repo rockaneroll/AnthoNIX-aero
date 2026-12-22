@@ -218,6 +218,8 @@ export function render(host) {
   let seeking = false;
   /** Whether a song has been asked for. */
   let open = false;
+  /** Whether a press asked for the song in hand; if not, it followed another by itself. */
+  let asked = false;
   /** Songs that would not play here. */
   const failed = new Set();
 
@@ -291,10 +293,11 @@ export function render(host) {
     list.scrollTop = Math.min(top, Math.max(list.scrollTop, least));
   }
 
-  /** @param {number} n */
-  function start(n) {
+  /** @param {number} n @param {boolean} [byPress] */
+  function start(n, byPress = true) {
     const { file, title, artist } = tracks[n];
     open = true;
+    asked = byPress;
     current = n;
     pick(n);
     reveal(n);
@@ -307,6 +310,19 @@ export function render(host) {
     paint();
   }
 
+  /** The next song plays; after the last of the list only for a press, or when it repeats. @param {boolean} byPress */
+  function goOn(byPress) {
+    const following = stepFrom(1);
+    if (
+      following !== null &&
+      (byPress ||
+        pressed(repeat) ||
+        order.indexOf(following) > order.indexOf(current))
+    )
+      start(following, byPress);
+    else paint();
+  }
+
   for (const event of [
     'playing',
     'pause',
@@ -315,23 +331,13 @@ export function render(host) {
     'volumechange',
   ])
     audio.addEventListener(event, paint);
-  audio.addEventListener('ended', () => {
-    // The next one plays; after the last of the list only when it repeats.
-    const following = stepFrom(1);
-    if (
-      following !== null &&
-      (order.indexOf(following) > order.indexOf(current) || pressed(repeat))
-    )
-      start(following);
-  });
+  audio.addEventListener('ended', () => goOn(false));
   audio.addEventListener('error', () => {
     failed.add(current);
     rows[current].toggleAttribute('data-failed', true);
     lengths[current].textContent = 'Not here';
     said.textContent = `${tracks[current].title} cannot be played here.`;
-    const following = stepFrom(1);
-    if (following === null) paint();
-    else start(following);
+    goOn(asked);
   });
 
   play.addEventListener('click', () => {
@@ -345,10 +351,7 @@ export function render(host) {
     if (audio.currentTime > 3) audio.currentTime = 0;
     else if (before !== null) start(before);
   });
-  next.addEventListener('click', () => {
-    const following = stepFrom(1);
-    if (following !== null) start(following);
-  });
+  next.addEventListener('click', () => goOn(true));
   shuffle.addEventListener('click', () => {
     const on = !pressed(shuffle);
     shuffle.setAttribute('aria-pressed', String(on));
