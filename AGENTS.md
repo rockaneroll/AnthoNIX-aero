@@ -127,9 +127,11 @@ through its last section, and never write a key into a file, a commit or a chat.
   addresses whose pages it shows in a frame, each `https://` and a host, and
   the build lets those in for the windows in the configuration. Music names
   YouTube's privacy-enhanced player, `https://www.youtube-nocookie.com`, and
-  makes its frame only when a song is asked for; it talks to it with messages,
-  and no script of YouTube's runs in the page. The other is the proxy: with
-  `proxy` set, the page may send requests to its origin, and to no other.
+  makes its frame when its window opens, silent until a press, because Safari
+  lets a press start a song only in a player that is ready. It talks to the
+  player with messages, and no script of YouTube's runs in the page. The other
+  is the proxy: with `proxy` set, the page may send requests to its origin, and
+  to no other.
 - No `innerHTML`, except for the project's own drawings in `src/icons.js` and
   the clock face.
 - Relative paths only: the site works under any path, such as a fork's Pages
