@@ -1,13 +1,28 @@
-// Music: the songs play in YouTube's player, which is there from the start, silent, and plays when a song is asked for.
-// A player of the tests' own stands in for YouTube's: it answers as YouTube's embed does, and keeps what it was told.
+// Music: the browser itself plays a file, and YouTube's player a video. That player is there from the start, silent, and
+// plays when a song is asked for. A player of the tests' own stands in for it: it answers as YouTube's embed does, and
+// keeps what it was told.
 import config from '../../aero.config.js';
-import music from '../../content/music.js';
-import { arrive, expect, openIcon, test } from './problems.js';
+import { arrive, expect, listen, openIcon, test } from './problems.js';
 
 /** @typedef {import('@playwright/test').Page} Page */
 
 const YOUTUBE = 'https://www.youtube-nocookie.com';
-const { tracks } = music;
+
+// Songs of the tests' own, so that changing content/ never breaks them.
+const tracks = ['One', 'Two', 'Three', 'Four', 'Five'].map((name, n) => ({
+  video: `test-song-${n}`,
+  title: `Song ${name}`,
+  artist: `Band ${name}`,
+}));
+
+/** Puts songs in the place of the site's own. @param {Page} page @param {import('../../src/types.js').Track[]} songs */
+const bring = (page, songs) =>
+  page.route('**/content/music.js', (route) =>
+    route.fulfill({
+      contentType: 'text/javascript',
+      body: `export default ${JSON.stringify({ mix: 'A mix', tracks: songs })}`,
+    }),
+  );
 
 /**
  * A player that answers as YouTube's embed did on 2026-12-22: it names the video it has, tells what it does a little at
@@ -85,6 +100,31 @@ const say = (page, event, info) =>
   );
 /** The command that puts a song in the place of the one the player has. @param {number} n */
 const load = (n) => `loadVideoById ${JSON.stringify([tracks[n].video])}`;
+/** Opens the page and the window again, with other songs. @param {Page} page @param {import('../../src/types.js').Track[]} songs */
+async function again(page, songs) {
+  await bring(page, songs);
+  await arrive(page, test.info().config.metadata.own);
+  await openIcon(page, 'music');
+}
+/** A song that is a file: the repository's own MP3, of five seconds. @param {string} name */
+const fileSong = (name) => ({
+  file: config.sound ?? '',
+  title: `Song ${name}`,
+  artist: `Band ${name}`,
+});
+/** The sound the page asked for last. @param {Page} page */
+const sound = (page) =>
+  page.evaluate(() => {
+    const audio = /** @type {{ sounds: HTMLMediaElement[] }} */ (
+      /** @type {unknown} */ (window)
+    ).sounds.at(-1);
+    return {
+      paused: audio?.paused,
+      volume: audio?.volume,
+      muted: audio?.muted,
+      src: audio?.getAttribute('src'),
+    };
+  });
 /** @param {Page} page */
 const playButton = (page) => page.locator('.music-play');
 /** @param {Page} page */
@@ -101,6 +141,7 @@ test.beforeEach(async ({ page }, info) => {
   await page.route(`${YOUTUBE}/**`, (route) =>
     route.fulfill({ contentType: 'text/html', body: player(tracks[1].video) }),
   );
+  await bring(page, tracks);
   await arrive(page, info.config.metadata.own);
   await openIcon(page, 'music');
   await expect(page.locator('.music-row')).toHaveCount(tracks.length);
@@ -116,9 +157,9 @@ test("it lists the songs and says where they play from; YouTube's player is read
     await expect(row).toContainText(title);
     await expect(row).toContainText(artist);
   }
-  await expect(page.locator('.music-cover')).toContainText(tracks[0].title);
-  await expect(page.locator('.music-cover')).toContainText(
-    'The songs play from YouTube',
+  await expect(page.locator('.music-now-title')).toHaveText(tracks[0].title);
+  await expect(page.locator('.music-note')).toHaveText(
+    'YouTube plays its songs, and hears of your visit.',
   );
   const frame = page.locator('.music-frame');
   await expect(frame).toHaveCount(1);
@@ -187,7 +228,7 @@ test('Play starts the song that is ready, and the buttons and the picture follow
   expect(await heard(page)).toContain('pauseVideo []');
 });
 
-test('a song plays alone, under its cover; Video shows its picture at once, and the song runs on', async ({
+test('a song plays alone; Video shows its picture in the place of the list at once, and the song runs on', async ({
   page,
 }, info) => {
   const how = info.project.use.hasTouch ? 'tap' : 'click';
@@ -200,30 +241,32 @@ test('a song plays alone, under its cover; Video shows its picture at once, and 
       frame.inert = false;
       const found = document.elementFromPoint(left + 20, top + 20);
       frame.inert = true;
-      return found?.className;
+      return found?.closest('.music-songs, .music-frame')?.className;
     });
   await press(page, how);
   await expect(page.locator('.music')).toHaveAttribute('data-on');
   const told = await heard(page);
-  expect(await front()).toBe('music-cover');
-  // Nothing shines through it, nor with a contrast theme, which takes the gradient away and leaves only a colour.
-  const cover = page.locator('.music-cover');
-  await expect(cover).toHaveCSS('background-image', /gradient/);
-  await page.emulateMedia({ forcedColors: 'active' });
-  await expect(cover).toHaveCSS('background-color', /^rgb\(/);
-  await page.emulateMedia({ forcedColors: 'none' });
+  expect(await front()).toBe('music-songs');
+  // Nothing shines through the list, nor with a contrast theme.
+  for (const forcedColors of /** @type {const} */ (['active', 'none'])) {
+    await page.emulateMedia({ forcedColors });
+    await expect(page.locator('.music-songs')).toHaveCSS(
+      'background-color',
+      /^rgb\(/,
+    );
+  }
   await press(page, how, video);
   await expect(video).toHaveAttribute('aria-pressed', 'true');
   expect(await front()).toBe('music-frame');
   await press(page, how, video);
   await expect(video).toHaveAttribute('aria-pressed', 'false');
-  expect(await front()).toBe('music-cover');
+  expect(await front()).toBe('music-songs');
   // The player has been told nothing of all this, and plays.
   expect(await heard(page)).toEqual(told);
   await expect(playButton(page)).toHaveAttribute('aria-label', 'Pause');
 });
 
-test('every button of the bar is in full sight, on the narrowest phone too', async ({
+test('every button is in full sight, on the narrowest phone too', async ({
   page,
 }, info) => {
   const touch = Boolean(info.project.use.hasTouch);
@@ -232,23 +275,160 @@ test('every button of the bar is in full sight, on the narrowest phone too', asy
   await expect(page.getByRole('button', { name: 'Mute' })).toBeVisible({
     visible: !touch,
   });
-  const { room, aside } = await page.locator('.music-bar').evaluate((bar) => {
-    const { left, right } = bar.getBoundingClientRect();
-    const [first, last, play] = [
-      '.music-shuffle',
-      '.music-screen',
-      '.music-play',
-    ].map((name) =>
-      /** @type {Element} */ (bar.querySelector(name)).getBoundingClientRect(),
-    );
+  const { room, aside } = await page.locator('.music').evaluate((body) => {
+    const { left, right, top, bottom } = body.getBoundingClientRect();
+    const boxes = [...body.querySelectorAll('button, .music-volume')]
+      .map((node) => node.getBoundingClientRect())
+      .filter(({ width }) => width > 0);
+    const play = /** @type {Element} */ (
+      body.querySelector('.music-play')
+    ).getBoundingClientRect();
     return {
-      room: Math.min(first.left - left, right - last.right),
+      room: Math.min(
+        ...boxes.flatMap((box) => [
+          box.left - left,
+          right - box.right,
+          box.top - top,
+          bottom - box.bottom,
+        ]),
+      ),
       aside: Math.abs((play.left + play.right) / 2 - (left + right) / 2),
     };
   });
   expect(room).toBeGreaterThanOrEqual(6);
   // Where a mouse points there is room to keep Play at the middle.
   if (!touch) expect(aside).toBeLessThan(1);
+});
+
+test('the window is as wide as its buttons need, and keeps its size once somebody moves it', async ({
+  page,
+}, info) => {
+  test.skip(Boolean(info.project.use.hasTouch), 'a phone has sheets');
+  const box = async () => {
+    const found = await page.locator('[data-window="music"]').boundingBox();
+    if (!found) throw new Error('No box');
+    return found;
+  };
+  const before = await box();
+  expect(before.width).toBe(360);
+  await page.mouse.move(before.x + 80, before.y + 15);
+  await page.mouse.down();
+  await page.mouse.move(before.x + 140, before.y + 55, { steps: 4 });
+  await page.mouse.up();
+  expect(await box()).toEqual({
+    ...before,
+    x: before.x + 60,
+    y: before.y + 40,
+  });
+});
+
+test('a file plays in the page itself: it pauses and jumps, the next follows at its end, and one that is missing is passed over', async ({
+  page,
+  problems,
+}, info) => {
+  test.skip(!config.sound, 'no sound to play');
+  const how = info.project.use.hasTouch ? 'tap' : 'click';
+  const rows = page.locator('.music-row');
+  /** @type {string[]} */
+  const asked = [];
+  await listen(page);
+  page.on('request', (request) => asked.push(request.url()));
+  await again(page, [
+    fileSong('First'),
+    { ...fileSong('Gone'), file: 'windows/music/gone.mp3' },
+    fileSong('Last'),
+  ]);
+  await expect(page.locator('.music-now-title')).toHaveText('Song First');
+  await expect(page.getByRole('button', { name: 'Video' })).toBeHidden();
+  await expect(page.locator('.music-note')).toBeHidden();
+  await press(page, how);
+  await expect(page.locator('.music-clock')).toHaveText(/^0:0\d \/ 0:05$/);
+  expect(await sound(page)).toMatchObject({ paused: false, volume: 0.8 });
+  await press(page, how);
+  await expect(playButton(page)).toHaveAttribute('aria-label', 'Play');
+  expect(await sound(page)).toMatchObject({ paused: true });
+  const seek = page.getByRole('slider', { name: 'Position in the song' });
+  await seek.fill('5');
+  await expect(page.locator('.music-clock')).toHaveText('0:05 / 0:05');
+  if (how === 'click') {
+    const volume = page.getByRole('slider', { name: 'Volume' });
+    const mute = page.getByRole('button', { name: 'Mute' });
+    await volume.fill('40');
+    await mute.click();
+    expect(await sound(page)).toMatchObject({ volume: 0.4, muted: true });
+    await volume.fill('60');
+    expect(await sound(page)).toMatchObject({ volume: 0.6, muted: false });
+    await expect(mute).toHaveAttribute('aria-pressed', 'false');
+  }
+  await press(page, how);
+  await expect(rows.nth(2)).toHaveAttribute('data-playing');
+  await expect(rows.first()).toContainText('0:05');
+  await expect(rows.nth(1)).toContainText('Not here');
+  expect(await sound(page)).toMatchObject({ paused: false });
+  // YouTube hears of no visit where none of the songs is from there.
+  await expect(page.locator('.music-frame')).toHaveCount(0);
+  expect(asked.filter((url) => url.startsWith(YOUTUBE))).toEqual([]);
+  await page.keyboard.press('Escape');
+  await expect
+    .poll(() => sound(page))
+    .toMatchObject({ paused: true, src: null });
+  expect(problems.splice(0).filter((x) => !x.includes('404'))).toEqual([]);
+});
+
+test('files and videos may stand in one list, and one falls silent when the other plays', async ({
+  page,
+}, info) => {
+  test.skip(!config.sound, 'no sound to play');
+  const how = info.project.use.hasTouch ? 'tap' : 'click';
+  const video = page.getByRole('button', { name: 'Video' });
+  await listen(page);
+  await again(page, [fileSong('File'), tracks[0]]);
+  await expect.poll(() => heard(page)).toContain('setVolume [80]');
+  await expect(video).toBeHidden();
+  await press(page, how);
+  await expect.poll(() => sound(page)).toMatchObject({ paused: false });
+  await press(page, how, page.getByRole('button', { name: 'Next' }));
+  await expect(page.locator('.music-clock')).toContainText('/ 3:20');
+  await expect(video).toBeVisible();
+  expect(await sound(page)).toMatchObject({ paused: true });
+  expect(await heard(page)).not.toContain('pauseVideo []');
+  // However short the list is, the picture is as high as YouTube asks.
+  await press(page, how, video);
+  await expect(page.locator('.music-songs')).toBeHidden();
+  const stage = await page.locator('.music-stage').boundingBox();
+  expect(stage?.height).toBeGreaterThanOrEqual(200);
+  // A file has no picture, so the list is back, and nothing YouTube's player says counts.
+  await press(page, how, page.getByRole('button', { name: 'Next' }));
+  await expect.poll(() => heard(page)).toContain('pauseVideo []');
+  await expect.poll(() => sound(page)).toMatchObject({ paused: false });
+  await expect(page.locator('.music-songs')).toBeVisible();
+  await expect(video).toBeHidden();
+  await press(page, how);
+  await expect.poll(() => sound(page)).toMatchObject({ paused: true });
+  await say(page, 'infoDelivery', { videoData: { video_id: 'not-of-ours' } });
+  // Once the player's last word is heard, so was that one.
+  await say(page, 'infoDelivery', { videoData: { video_id: tracks[0].video } });
+  await say(page, 'onError', 150);
+  await expect(page.locator('.music-row').last()).toHaveAttribute(
+    'data-failed',
+  );
+  await expect(page.locator('.music-now-title')).toHaveText('Song File');
+});
+
+test('the song in hand is in sight, in a long list too', async ({
+  page,
+}, info) => {
+  const how = info.project.use.hasTouch ? 'tap' : 'click';
+  await again(
+    page,
+    [...'abcdefghijkl'].map((x) => ({ ...tracks[0], video: `long-list-${x}` })),
+  );
+  const last = page.locator('.music-row').last();
+  await expect(last).not.toBeInViewport();
+  // From the first song, Previous goes round to the last.
+  await press(page, how, page.getByRole('button', { name: 'Previous' }));
+  await expect(last).toHaveAttribute('data-playing');
+  await expect(last).toBeInViewport({ ratio: 0.9 });
 });
 
 test('the first press may be on any song: a double click, or a tap on a phone, plays it', async ({
@@ -325,7 +505,6 @@ test('Next, a double click and Enter play the song asked for; one YouTube will n
   // Well into a song, Previous starts it again.
   const seek = page.getByRole('slider', { name: 'Position in the song' });
   await seek.fill('30');
-  await seek.dispatchEvent('change');
   await page.getByRole('button', { name: 'Previous' }).click();
   await expect
     .poll(() => heard(page))
@@ -366,7 +545,7 @@ test('a first song that YouTube will not play is marked at once, and Play starts
   await expect(status(page)).toHaveText(
     `${tracks[0].title} cannot be played here.`,
   );
-  await expect(page.locator('.music-cover')).toContainText(tracks[1].title);
+  await expect(page.locator('.music-now-title')).toHaveText(tracks[1].title);
   await expect(playButton(page)).toHaveAttribute('aria-label', 'Play');
   // The second song will not play either.
   await press(page, info.project.use.hasTouch ? 'tap' : 'click');
@@ -447,4 +626,17 @@ test('only the player is heard, and of what it says only what makes sense', asyn
   );
   await expect(page.locator('.music-row[data-failed]')).toHaveCount(0);
   await expect(page.locator('.music-now-title')).toContainText(tracks[0].title);
+});
+
+test('without songs it says where they go, nothing can be pressed, and YouTube hears of no visit', async ({
+  page,
+}) => {
+  await again(page, []);
+  await expect(page.locator('.music-now-title')).toHaveText('No songs yet');
+  await expect(page.locator('.music-note')).toContainText('content/music.js');
+  await expect(page.locator('.music-count')).toHaveText('0 songs');
+  await expect(page.locator('.music-frame')).toHaveCount(0);
+  await expect(
+    page.locator('.music :is(button, input):not(:disabled)'),
+  ).toHaveCount(0);
 });

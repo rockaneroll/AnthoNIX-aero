@@ -1,45 +1,15 @@
-// The songs of the Music window. Each is a video on YouTube, played by YouTube's own player inside the window, under a
-// cover until a press on Video; nothing of the music itself is kept here. Put your own songs in, in the order they
-// should play: `video` is the id at the end of a YouTube address, and `album` and `year` may be left out.
+// The songs of the Music window. It comes empty, for songs of your own: put them in, in the order they should play. A
+// song is one of these two, and `album` and `year` may be left out:
+//
+//   { file: 'windows/music/a-song.mp3', title: 'A song', artist: 'Who made it', album: 'An album', year: 2026 },
+//   { video: 'the-id-here', title: 'Another song', artist: 'Who made it' },
+//
+// `file` is a file of yours. Put it there, with a line for it in media.json, and only if you may publish it: whoever
+// visits the site can take it along. `video` is the id at the end of a YouTube address: YouTube's own player plays it
+// inside the window, and nothing of the music itself is kept here.
 
 /** @type {import('../src/types.js').Music} */
 export default {
-  mix: 'AnthoNIX Mix',
-  tracks: [
-    {
-      video: 'A2zKARkpDW4',
-      title: 'Dayvan Cowboy',
-      artist: 'Boards of Canada',
-      album: 'The Campfire Headphase',
-      year: 2005,
-    },
-    {
-      video: 'Unp70TAsPvo',
-      title: 'Ginseng Strip 2002',
-      artist: 'Yung Lean',
-      album: 'Lavender',
-      year: 2013,
-    },
-    {
-      video: 'PsO6ZnUZI0g',
-      title: 'Stronger',
-      artist: 'Kanye West',
-      album: 'Graduation',
-      year: 2007,
-    },
-    {
-      video: 'sy1dYFGkPUE',
-      title: 'D.A.N.C.E.',
-      artist: 'Justice',
-      album: '† (Cross)',
-      year: 2007,
-    },
-    {
-      video: 'auzfTPp4moA',
-      title: 'Heads Will Roll',
-      artist: 'Yeah Yeah Yeahs',
-      album: "It's Blitz!",
-      year: 2009,
-    },
-  ],
+  mix: 'My mix',
+  tracks: [],
 };

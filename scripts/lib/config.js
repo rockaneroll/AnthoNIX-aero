@@ -231,7 +231,9 @@ export async function contentProblems(config, root) {
     const module = await load(join(root, path));
     if (typeof module.problems !== 'function') continue;
     try {
-      const lines = module.problems();
+      const lines = module.problems((/** @type {string} */ path) =>
+        isFile(root, path),
+      );
       if (Array.isArray(lines))
         for (const line of lines) found.add(String(line));
       else found.add(`${path}: problems() must return a list`);

@@ -60,9 +60,11 @@
  */
 
 /**
- * One song of content/music.js: a video on YouTube.
+ * One song of content/music.js: either a file or a video.
  * @typedef {object} Track
- * @property {string} video The video's id, the eleven letters, digits, "-" and "_" at the end of its address.
+ * @property {string} [file] The path of a sound in windows/, such as "windows/music/a-song.mp3".
+ * @property {string} [video] The id of a video on YouTube, the eleven letters, digits, "-" and "_" at the end of its
+ *   address.
  * @property {string} title
  * @property {string} artist
  * @property {string} [album]
@@ -89,8 +91,8 @@
  * closes. It may also export `problems`, which checks the content it shows.
  * @typedef {object} WindowModule
  * @property {(host: HTMLElement, context: WindowContext) => void | (() => void) | Promise<void | (() => void)>} render
- * @property {() => string[]} [problems] What is wrong with the content the window shows; the build runs it and stops
- *   when there is anything.
+ * @property {(has: (path: string) => boolean) => string[]} [problems] What is wrong with the content the window shows;
+ *   the build runs it and stops when there is anything. `has` tells whether the project has a file.
  * @property {string[]} [frames] The addresses, each "https://" and a host, whose pages the window shows in a frame:
  *   the page's security policy lets those in, and no others.
  */

@@ -15,7 +15,7 @@ needed to build; the development tools (types, lint, tests) come from
 
 | To                      | Run                                                                             |
 | ----------------------- | ------------------------------------------------------------------------------- |
-| Build and serve locally | `npm start`, then open the address it prints                                    |
+| Build and serve locally | `npm start` or `npm start -- --port 4310`, then open the address it prints      |
 | Build only              | `npm run build`                                                                 |
 | Check everything        | `npm run check`: types, lint, format, unit tests, build, size budget, leak scan |
 | Format every file       | `npm run format`                                                                |
@@ -54,12 +54,44 @@ every pull request.
    project's name and logo.
 2. In `content/`, replace the made-up person in `person.js` and set
    `fictional` to `false`; replace the entries of `projects.js` and
-   `notes.js`, and the songs of `music.js`, each a title, an artist and a
-   YouTube video id. A new project, note or song is one more entry in its
-   file.
+   `notes.js`, and put the person's songs in `music.js`, which comes empty. A
+   new project, note or song is one more entry in its file.
 3. For a new logo, change `logo` and run `npm run icons`.
 4. Run `npm run check`. A wrong field stops the build with a line such as
    `content/notes.js: entry 1, date: must be a date such as "2026-12-16"`.
+
+## Adding songs
+
+Ask the person for their songs: MP3 files of theirs, or names or a playlist to
+look up on YouTube. Each is one entry in `tracks` in `content/music.js`, in the
+order they should play, with a `title`, an `artist`, and an `album` and a `year`
+if they are known.
+
+- **A file.** Put it into `windows/music/`, a new folder, under a name of
+  letters, digits, "-" and "_" alone, and write
+  `file: 'windows/music/a-song.mp3'`. Enter it in `media.json` too, like the files
+  there, saying where it comes from and under which terms. Whoever visits the
+  site can take it along, so ask whether the person may publish it: they may if
+  they made it, or if its licence says so. Having bought a song is not enough.
+- **A video on YouTube.** Name it by the id at the end of its address:
+  `video: 'the-id-here'`. Search YouTube for the song, write no id from memory,
+  and look each one up:
+  `https://www.youtube.com/oembed?format=json&url=https://www.youtube.com/watch?v=the-id-here`
+  answers with the title and the channel of the video, or with an error if
+  there is none.
+
+Then run `npm start`, open Music and press Play, and Next for each further song;
+a few seconds of each are enough. One that does not play is marked "Not here",
+and the next one starts: convert the file, or take another video of the song,
+since YouTube does not play every video on other sites. Two things are no fault
+of a song: in Safari the first video that follows a file waits for a press on
+Play, and in a browser that a script drives YouTube may stop a video after about
+a minute.
+
+`src/audio.js` plays the files and `src/youtube.js` the videos, and both are told
+the same things and tell the same. To play from elsewhere, write a third module
+like them, and say in `windows/music.js` and in `musicProblems` in
+`src/content.js` which songs it plays.
 
 ## Adding a window
 
@@ -67,7 +99,8 @@ every pull request.
    the names in `src/icons.js`.
 2. Add `windows/<id>.js`, which exports `render(host, { config, open, close })`.
    It may return a function that runs when the window closes, and may export
-   `problems()`, which the build runs to check the content the window shows.
+   `problems(has)`, which the build runs to check the content the window shows;
+   `has(path)` tells whether the project has a file.
 3. Put the window's own styles, if it has any, in `windows/<id>.css`: the build
    copies the file and links it in the page. A stylesheet anywhere else is not
    published.
@@ -126,10 +159,11 @@ through its last section, and never write a key into a file, a commit or a chat.
   elsewhere. One is a frame: a window module may export `frames`, the
   addresses whose pages it shows in a frame, each `https://` and a host, and
   the build lets those in for the windows in the configuration. Music names
-  YouTube's privacy-enhanced player, `https://www.youtube-nocookie.com`, and
-  makes its frame when its window opens, silent until a press, because Safari
-  lets a press start a song only in a player that is ready. It talks to the
-  player with messages, and no script of YouTube's runs in the page. The other
+  YouTube's privacy-enhanced player, `https://www.youtube-nocookie.com`. If any
+  of its songs is a video, it makes the frame when its window opens, silent
+  until a press, because Safari lets a press start a song only in a player that
+  is ready. It talks to the player with messages, and no script of YouTube's
+  runs in the page. The other
   is the proxy: with `proxy` set, the page may send requests to its origin, and
   to no other.
 - No `innerHTML`, except for the project's own drawings in `src/icons.js` and

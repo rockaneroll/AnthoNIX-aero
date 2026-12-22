@@ -2,8 +2,9 @@
 
 ## What the MIT licence covers
 
-Everything in this repository, except the `brand/` folder and the name
-"AnthoNIX Aero".
+Everything in this repository, except the `brand/` folder, the name
+"AnthoNIX Aero", and each file to which `media.json` gives other terms, such as
+a song that somebody adds.
 
 ## What it does not cover
 
@@ -14,7 +15,8 @@ them, or present your own project as this one.
 
 ## Third-party material
 
-None. Anything added later is listed here first, with its source and licence.
+None. Anything added later is listed first, with its source and licence: code
+here, and pictures and sounds in `media.json`.
 
 ## Trademarks
 

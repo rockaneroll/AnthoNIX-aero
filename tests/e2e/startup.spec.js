@@ -1,23 +1,8 @@
 // The startup screen. The repository's own site has a sound and waits for a press; the test site has none.
 import config from '../../aero.config.js';
-import { expect, test } from './problems.js';
+import { expect, listen, test } from './problems.js';
 
 /** @typedef {import('@playwright/test').Page} Page */
-
-/** Keeps every sound the page asks to play, and notes when one begins, so that a test can look. @param {Page} page */
-const listen = (page) =>
-  page.addInitScript(() => {
-    const sounds = /** @type {HTMLMediaElement[]} */ ([]);
-    Object.assign(window, { sounds, begun: false });
-    const play = HTMLMediaElement.prototype.play;
-    HTMLMediaElement.prototype.play = function () {
-      sounds.push(this);
-      this.addEventListener('playing', () =>
-        Object.assign(window, { begun: true }),
-      );
-      return play.call(this);
-    };
-  });
 
 /** @param {Page} page */
 const played = (page) =>

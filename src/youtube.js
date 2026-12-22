@@ -1,11 +1,13 @@
 // YouTube's own player, in a frame of its own, driven by the messages its embed answers. No script of YouTube's runs
 // in this page: the frame is YouTube's, and the page only talks to it.
 //
-// Every song was tried on 2026-12-22, in Chrome and in WebKit on a Mac, and in Safari of the iPhone simulator:
+// Five songs were tried on 2026-12-22, in Chrome and in WebKit on a Mac, and in Safari of the iPhone simulator:
 // - From the privacy-enhanced address each one plays, with no error 150 and no page that asks for a person. So the
 //   address stays.
 // - With `autoplay` in the address Safari refused every first song: a press on this page does not reach a frame that is
 //   still loading. So the frame is there from the start, silent, and the press itself sends the command.
+// - In WebKit and in the iPhone's Safari a video that follows a file by itself waits for a press on Play, until a press
+//   has started one video. From then on each follows the other. Chrome does not wait.
 import { isRecord } from './content.js';
 import { el } from './dom.js';
 
@@ -72,7 +74,7 @@ export function read(data) {
  * @param {HTMLElement} stage Where the frame goes.
  * @param {string[]} songs The ids of the videos it may play. The first is ready in it from the start.
  * @param {object} listeners
- * @param {(news: News) => void} listeners.news
+ * @param {(video: string, news: News) => void} listeners.news
  * @param {(video: string) => void} listeners.error Hears which song YouTube will not play here.
  * @param {() => void} listeners.foreign Hears that the player has a video that is none of the songs.
  */
@@ -106,7 +108,6 @@ export function createPlayer(stage, songs, { news, error, foreign }) {
   let inside = songs[0];
   /** Whether that one is ready to play, and not yet started. */
   let cued = false;
-  let asked = false;
 
   /** @param {object} message */
   const post = (message) =>
@@ -143,7 +144,7 @@ export function createPlayer(stage, songs, { news, error, foreign }) {
     if (told.state !== undefined) cued = told.state === 5;
     if (!songs.includes(inside)) foreign();
     else if (told.error !== undefined) error(inside);
-    else news({ ...told, video: inside });
+    else news(inside, told);
   }
   addEventListener('message', heard);
 
@@ -160,7 +161,6 @@ export function createPlayer(stage, songs, { news, error, foreign }) {
     play(video) {
       if (cued && video === inside) command('playVideo');
       else command('loadVideoById', [video]);
-      asked = true;
     },
     resume: () => command('playVideo'),
     pause: () => command('pauseVideo'),
@@ -170,10 +170,6 @@ export function createPlayer(stage, songs, { news, error, foreign }) {
     volume: (level) => command('setVolume', [level]),
     /** @param {boolean} on */
     mute: (on) => command(on ? 'mute' : 'unMute'),
-    /** Whether a song has been asked for. */
-    get open() {
-      return asked;
-    },
     /** Takes the frame away, and with it the sound. */
     stop() {
       removeEventListener('message', heard);

@@ -1,14 +1,17 @@
-// Music: the songs of content/music.js, dressed as the media players of that time were. The picture is above, the
-// list of songs in the middle, and at the foot a bar of dark glass with a round play button between Previous and
-// Next. YouTube's own player plays each song. It is there from the start, because Safari lets a press start a song only
-// in a player that is ready; so YouTube hears of the visit when this window opens, and the cover says so. A song plays
-// alone, under its cover. Its picture runs on underneath, so that a press on Video shows it at once.
+// Music: the songs of content/music.js, in a player as small as the ones people carried. What plays is on a dark display,
+// the buttons on a bar of dark glass under it, with a round play button between Previous and Next, and the songs in a
+// list at the foot. The browser itself plays a file. YouTube's own player plays a video; with one in the list it is
+// there from the start, because Safari lets a press start a song only in a player that is ready, so YouTube hears of
+// the visit when this window opens, and the window says so. A video plays alone too: its picture runs on under the
+// list, so that a press on Video shows it there at once.
 import music from '../content/music.js';
+import { createAudio } from '../src/audio.js';
 import { anchor, musicProblems } from '../src/content.js';
 import { el } from '../src/dom.js';
 import { createPlayer, YOUTUBE } from '../src/youtube.js';
 
-export const problems = () => musicProblems(music);
+/** @type {import('../src/types.js').WindowModule['problems']} */
+export const problems = (has) => musicProblems(music, has);
 export const frames = [YOUTUBE];
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -92,25 +95,14 @@ function shuffled(count, first) {
 /** @type {import('../src/types.js').WindowModule['render']} */
 export function render(host) {
   const { tracks } = music;
+  /** What a player knows each song by, and those that YouTube plays. */
+  const songs = tracks.map(({ file, video }) => String(file ?? video));
+  const videos = tracks.flatMap(({ video }) => video ?? []);
   host.classList.add('music');
 
-  const coverTitle = el('p', { class: 'music-cover-title' });
-  const coverMore = el('p', { class: 'music-cover-more' });
-  const cover = el(
-    'div',
-    { class: 'music-cover' },
-    el('span', { class: 'music-disc' }, glyph('note')),
-    coverTitle,
-    coverMore,
-    el(
-      'p',
-      { class: 'music-cover-note' },
-      'The songs play from YouTube, which hears of your visit when this window opens.',
-    ),
-  );
-  const stage = el('div', { class: 'music-stage' }, cover);
-
-  const nowTitle = el('span', { class: 'music-now-title' });
+  const disc = () => el('span', { class: 'music-disc' }, glyph('note'));
+  const nowTitle = el('p', { class: 'music-now-title' });
+  const nowMore = el('span', { class: 'music-now-more' });
   const watch = el('span', { class: 'music-watch' });
   const clock = el('span', { class: 'music-clock' }, '0:00');
   const seek = el('input', {
@@ -139,12 +131,8 @@ export function render(host) {
         tabindex: n === 0 ? '0' : '-1',
       },
       el('span', { class: 'music-number' }, String(n + 1)),
-      el(
-        'span',
-        { class: 'music-song' },
-        el('span', { class: 'music-title' }, track.title),
-        el('span', { class: 'music-artist' }, track.artist),
-      ),
+      el('span', { class: 'music-title' }, track.title),
+      el('span', { class: 'music-artist' }, track.artist),
       el('span', { class: 'music-length' }, '–:––'),
     ),
   );
@@ -180,26 +168,69 @@ export function render(host) {
   const picture = button('screen', 'Video', { 'aria-pressed': 'false' });
   const said = el('p', { class: 'visually-hidden', 'aria-live': 'polite' });
 
-  host.append(
-    stage,
-    el('div', { class: 'music-now' }, nowTitle, watch, clock),
-    seek,
+  const stage = el(
+    'div',
+    { class: 'music-stage' },
+    el('div', { class: 'music-cover' }, disc()),
     el(
-      'p',
-      { class: 'music-head' },
-      el('span', {}, music.mix),
-      el('span', { class: 'music-count' }, `${tracks.length} songs`),
+      'div',
+      { class: 'music-songs' },
+      el(
+        'p',
+        { class: 'music-head' },
+        el('span', {}, music.mix),
+        el(
+          'span',
+          { class: 'music-count' },
+          `${tracks.length} ${tracks.length === 1 ? 'song' : 'songs'}`,
+        ),
+      ),
+      list,
+      el(
+        'p',
+        { class: 'music-note' },
+        tracks.length === 0
+          ? 'List your MP3 files or YouTube videos in content/music.js, or let your AI agent do it.'
+          : videos.length > 0
+            ? 'YouTube plays its songs, and hears of your visit.'
+            : '',
+      ),
     ),
-    list,
+  );
+
+  host.append(
+    el(
+      'div',
+      { class: 'music-now' },
+      disc(),
+      el(
+        'div',
+        { class: 'music-names' },
+        nowTitle,
+        el('p', { class: 'music-now-line' }, nowMore, watch),
+      ),
+      picture,
+      el('div', { class: 'music-place' }, seek, clock),
+    ),
     el(
       'div',
       { class: 'music-bar' },
       el('div', { class: 'music-modes' }, shuffle, repeat),
       el('div', { class: 'music-transport' }, previous, play, next),
-      el('div', { class: 'music-sound' }, mute, volume, picture),
+      el('div', { class: 'music-sound' }, mute, volume),
     ),
+    stage,
     said,
   );
+
+  // Without songs the window only says where they go, and YouTube hears of no visit.
+  if (tracks.length === 0) {
+    nowTitle.textContent = 'No songs yet';
+    picture.hidden = true;
+    for (const control of host.querySelectorAll('button, input'))
+      control.toggleAttribute('disabled', true);
+    return;
+  }
 
   /** The song in hand, and the one picked in the list. */
   let current = 0;
@@ -209,25 +240,37 @@ export function render(host) {
   let time = 0;
   let duration = 0;
   let seeking = false;
-  /** Whether the player has a video that is none of these songs. */
+  /** Whether a song has been asked for. */
+  let open = false;
+  /** Whether YouTube's player has a video that is none of these songs. */
   let astray = false;
-  /** Songs that YouTube would not play here. */
+  /** Songs that would not play here. */
   const failed = new Set();
 
   /** @param {HTMLElement} node @param {string} name */
   const pressed = (node, name) => node.getAttribute(name) === 'true';
   const playing = () => state === 1 || state === 3;
 
-  /** Shows a song's name, as the stage and the line under it do. @param {number} n */
+  /** Puts a song on the display. Only a video has a picture, and an address to watch it at. @param {number} n */
   function show(n) {
     const { title, artist, album, year, video } = tracks[n];
-    nowTitle.textContent = `${title} · ${artist}`;
-    coverTitle.textContent = title;
-    coverMore.textContent = [artist, album, year].filter(Boolean).join(' · ');
+    nowTitle.textContent = title;
+    nowMore.textContent = [artist, album, year].filter(Boolean).join(' · ');
     watch.replaceChildren(
-      anchor(`https://www.youtube.com/watch?v=${video}`, 'YouTube'),
+      ...(video
+        ? [anchor(`https://www.youtube.com/watch?v=${video}`, 'YouTube')]
+        : []),
     );
+    picture.hidden = !video;
+    frame();
   }
+
+  /** Shows the picture in the place of the list, or the list. */
+  const frame = () =>
+    host.toggleAttribute(
+      'data-video',
+      !picture.hidden && pressed(picture, 'aria-pressed'),
+    );
 
   /** Shows the song in hand as the one that plays, and says so. */
   function announce() {
@@ -244,7 +287,7 @@ export function render(host) {
       row.setAttribute('aria-selected', String(at === n));
       row.tabIndex = at === n ? 0 : -1;
     });
-    if (!player.open) {
+    if (!open) {
       current = n;
       show(n);
     }
@@ -257,7 +300,7 @@ export function render(host) {
     play.replaceChildren(glyph(busy ? 'pause' : 'play'));
     seek.max = String(Math.floor(duration));
     if (!seeking) seek.value = String(Math.floor(time));
-    seek.disabled = !player.open || !duration;
+    seek.disabled = !open || !duration;
     seek.style.setProperty(
       '--at',
       `${duration ? Math.min(100, (Number(seek.value) / duration) * 100) : 0}%`,
@@ -266,10 +309,7 @@ export function render(host) {
       ? `${clockOf(time)} / ${clockOf(duration)}`
       : clockOf(time);
     rows.forEach((row, at) => {
-      row.toggleAttribute(
-        'data-current',
-        player.open && !astray && at === current,
-      );
+      row.toggleAttribute('data-current', open && !astray && at === current);
       row.toggleAttribute('data-playing', busy && at === current);
     });
   }
@@ -285,28 +325,40 @@ export function render(host) {
     return null;
   }
 
+  /** Brings a song into sight in the list, and moves nothing around the list. @param {number} n */
+  function reveal(n) {
+    const top = rows[n].offsetTop - list.offsetTop;
+    const least = top + rows[n].offsetHeight - list.clientHeight;
+    list.scrollTop = Math.min(top, Math.max(list.scrollTop, least));
+  }
+
   /** @param {number} n */
   function start(n) {
+    if (open && playerOf(n) !== playerOf(current)) playerOf(current).pause();
+    open = true;
     current = n;
     pick(n);
+    reveal(n);
+    failed.delete(n);
+    rows[n].removeAttribute('data-failed');
     time = 0;
     duration = 0;
     state = 3;
-    player.play(tracks[n].video);
+    playerOf(n).play(songs[n]);
     announce();
     paint();
   }
 
-  const songs = tracks.map(({ video }) => video);
-  const player = createPlayer(stage, songs, {
-    news({ video, state: now, time: at, duration: length, muted }) {
+  /** @type {Parameters<typeof createPlayer>[2]} */
+  const listeners = {
+    news(song, { state: now, time: at, duration: length, muted }) {
       if (muted !== undefined && muted !== pressed(mute, 'aria-pressed')) {
         mute.setAttribute('aria-pressed', String(muted));
         mute.replaceChildren(glyph(muted ? 'muted' : 'speaker'));
       }
-      // Until a song is asked for the window stays as it opened, and the player's last words on the song before the
-      // one in hand are too late.
-      if (!player.open || video !== songs[current]) return;
+      // Until a song is asked for the window stays as it opened, and a player's last words on the song before the one
+      // in hand are too late.
+      if (!open || song !== songs[current]) return;
       if (astray) announce();
       if (length !== undefined) {
         duration = length;
@@ -328,8 +380,8 @@ export function render(host) {
       }
       paint();
     },
-    error(video) {
-      const n = songs.indexOf(video);
+    error(song) {
+      const n = song === songs[current] ? current : songs.indexOf(song);
       failed.add(n);
       rows[n].toggleAttribute('data-failed', true);
       const cell = rows[n].querySelector('.music-length');
@@ -340,33 +392,40 @@ export function render(host) {
       if (following === null) {
         state = -1;
         paint();
-      } else if (player.open) start(following);
+      } else if (open) start(following);
       else pick(following);
     },
     foreign() {
-      if (!player.open || astray) return;
+      if (!open || astray || !tracks[current].video) return;
       // None of these songs plays now, and Play brings the one in hand back.
       astray = true;
       state = -1;
       time = 0;
       duration = 0;
       nowTitle.textContent = 'Not in this mix';
+      nowMore.textContent = '';
       watch.replaceChildren();
       said.textContent =
         'YouTube is playing something that is not in this mix.';
       paint();
     },
-  });
+  };
+  const audio = createAudio(listeners);
+  const youtube =
+    videos.length > 0 ? createPlayer(stage, videos, listeners) : audio;
+  const players = new Set([audio, youtube]);
+  /** @param {number} n */
+  const playerOf = (n) => (tracks[n].video ? youtube : audio);
 
   play.addEventListener('click', () => {
-    if (!player.open || astray) start(current);
-    else if (playing()) player.pause();
-    else player.resume();
+    if (!open || astray || failed.has(current)) start(current);
+    else if (playing()) playerOf(current).pause();
+    else playerOf(current).resume();
   });
   previous.addEventListener('click', () => {
     // A song well under way starts again; near its start, the one before plays.
-    if (player.open && time > 3) {
-      player.seek(0);
+    if (open && time > 3) {
+      playerOf(current).seek(0);
       time = 0;
       paint();
       return;
@@ -393,19 +452,17 @@ export function render(host) {
     const on = !pressed(mute, 'aria-pressed');
     mute.setAttribute('aria-pressed', String(on));
     mute.replaceChildren(glyph(on ? 'muted' : 'speaker'));
-    player.mute(on);
+    for (const player of players) player.mute(on);
   });
-  const level = () =>
-    volume.style.setProperty('--at', `${Number(volume.value)}%`);
-  level();
-  volume.addEventListener('input', () => {
-    level();
-    player.volume(Number(volume.value));
-  });
+  const level = () => {
+    volume.style.setProperty('--at', `${volume.value}%`);
+    for (const player of players) player.volume(Number(volume.value));
+  };
+  volume.addEventListener('input', level);
   picture.addEventListener('click', () => {
     const on = !pressed(picture, 'aria-pressed');
     picture.setAttribute('aria-pressed', String(on));
-    host.toggleAttribute('data-video', on);
+    frame();
   });
   seek.addEventListener('input', () => {
     seeking = true;
@@ -414,7 +471,7 @@ export function render(host) {
   });
   seek.addEventListener('change', () => {
     seeking = false;
-    player.seek(Number(seek.value));
+    playerOf(current).seek(Number(seek.value));
   });
 
   // The list, as lists were: a click picks a song and a double click plays it; Enter plays the one picked, and the
@@ -457,10 +514,12 @@ export function render(host) {
 
   pick(0);
   paint();
-  player.volume(Number(volume.value));
+  level();
   // The play button takes the focus while this window still has it: Space then plays.
   if (host.closest('.window')?.contains(document.activeElement))
     play.focus({ preventScroll: true });
 
-  return () => player.stop();
+  return () => {
+    for (const player of players) player.stop();
+  };
 }

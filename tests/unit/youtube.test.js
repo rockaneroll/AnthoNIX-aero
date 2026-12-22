@@ -37,7 +37,7 @@ test('it hears that the player is ready, and of an error by its number; other ev
 
 test('of what the player says about itself it takes the video, the state, the time, the length and the sound', () => {
   const info = {
-    videoData: { video_id: 'A2zKARkpDW4', title: 'Dayvan Cowboy' },
+    videoData: { video_id: 'the-id-here', title: 'A song' },
     playerState: 1,
     currentTime: 0,
     duration: 277,
@@ -45,7 +45,7 @@ test('of what the player says about itself it takes the video, the state, the ti
     volume: 80,
   };
   const all = {
-    video: 'A2zKARkpDW4',
+    video: 'the-id-here',
     state: 1,
     time: 0,
     duration: 277,
@@ -75,7 +75,7 @@ test('what makes no sense is left out, and the rest of the message counts', () =
     news({ currentTime: -1, duration: 0, muted: 'no', playerState: 2 }),
     { state: 2 },
   );
-  for (const videoData of [null, 'A2zKARkpDW4', {}, { video_id: '' }, [1]])
+  for (const videoData of [null, 'the-id-here', {}, { video_id: '' }, [1]])
     assert.deepEqual(news({ videoData, currentTime: 3 }), { time: 3 });
   assert.deepEqual(news({ videoData: { video_id: 7 } }), {});
 });

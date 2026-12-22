@@ -27,11 +27,10 @@ forked, and to be read and driven by AI agents.
   desktop from what its windows hold: it quotes and lists, and opens the window
   that says more. When it is not sure, it says it cannot find the answer
   rather than guess. It needs no server and no model.
-- **Music**, a player as the media players of that time were: the picture
-  above, the list of songs, and a bar of dark glass with a round play button
-  that glows blue. The songs play in YouTube's own player, which comes when
-  the window opens and is silent until you press Play. A song plays alone,
-  under its cover, and one button shows its video at once.
+- **Music**, a small player as people carried then: a dark display, a round play
+  button that glows blue, and the list of songs. It comes empty, for songs of
+  your own: MP3 files, videos on YouTube, or both. A video plays as a song
+  alone, and one button shows its picture at once.
 - **A Shell window**, a command line for anyone who would rather type: `dir`,
   `start`, `type`, `ask`, `date` and more.
 - **Your content as data.** A person, their projects and their notes live in
@@ -42,14 +41,14 @@ forked, and to be read and driven by AI agents.
 - **For every reader.** The keyboard reaches every window, icon and menu, and
   it all works with less motion and with the reader's own colours. A strict
   Content Security Policy that lets in the page's own files, YouTube's player
-  in a frame for Music, and your proxy if you add one; and under 80 KB of
-  compressed code on the first visit.
+  in a frame for the videos in Music, and your proxy if you add one; and under
+  80 KB of compressed code on the first visit.
 
 | The startup screen                                                               | A box selection, and the calendar                                                                                                                                                                                                                                                           |
 | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | ![Bubbles rising around the logo](docs/screenshots/startup.jpg)                  | ![Icons selected by a box, and the calendar open](docs/screenshots/calendar.jpg)                                                                                                                                                                                                            |
 | **AskAnthony**                                                                   | **Music**                                                                                                                                                                                                                                                                                   |
-| ![AskAnthony answering which projects are open source](docs/screenshots/ask.jpg) | ![Music with its list of songs, before one plays](docs/screenshots/music.jpg)                                                                                                                                                                                                               |
+| ![AskAnthony answering which projects are open source](docs/screenshots/ask.jpg) | ![Music playing the first of five made-up songs](docs/screenshots/music.jpg)                                                                                                                                                                                                                |
 | **The Shell window**                                                             | **On a phone**                                                                                                                                                                                                                                                                              |
 | ![The Shell window listing notes](docs/screenshots/shell.jpg)                    | <img src="docs/screenshots/phone.jpg" alt="About as a sheet on a phone" width="30%"> <img src="docs/screenshots/phone-ask.jpg" alt="AskAnthony listing the projects on a phone" width="30%"> <img src="docs/screenshots/phone-startup.jpg" alt="The startup screen on a phone" width="30%"> |
 
@@ -72,8 +71,8 @@ desktop, as it does here.
    `fictional` to `false` in `person.js`. A new project or note is one more
    entry in its file, and AskAnthony knows it at once. To give the assistant
    another name, change the title of its window, `ask`. Your songs go in
-   `music.js`: a title, an artist, and the id at the end of the song's YouTube
-   address.
+   `music.js`: an MP3 file that you may publish, or a video on YouTube. An AI
+   agent can put them in for you: give it the files, the names or a playlist.
 4. In your repository, open **Settings → Pages** and choose **GitHub Actions**
    as the source. A fork also needs its workflows turned on, in the **Actions**
    tab. Every push to `main` then publishes the site.
@@ -166,6 +165,6 @@ Then open the address it prints. To work on the code, run `npm install`, then
 ## Licence
 
 The code is under the [MIT licence](LICENSE). The name, the logo and the
-default wallpaper are not: see [NOTICE.md](NOTICE.md). The songs of the sample
-mix are not in this repository either: Music plays them from YouTube, under
-YouTube's terms. Not affiliated with Microsoft.
+default wallpaper are not: see [NOTICE.md](NOTICE.md). Music comes without songs.
+Those from YouTube play in YouTube's own player, under YouTube's terms. Not
+affiliated with Microsoft.

@@ -61,6 +61,21 @@ export const test =
   });
 export { expect };
 
+/** Keeps every sound the page asks to play, and notes when one begins, so that a test can look. @param {import('@playwright/test').Page} page */
+export const listen = (page) =>
+  page.addInitScript(() => {
+    const sounds = /** @type {HTMLMediaElement[]} */ ([]);
+    Object.assign(window, { sounds, begun: false });
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () {
+      sounds.push(this);
+      this.addEventListener('playing', () =>
+        Object.assign(window, { begun: true }),
+      );
+      return play.call(this);
+    };
+  });
+
 /**
  * Opens a desktop icon the way a visitor would: a double click with a mouse, a tap with a finger.
  * @param {import('@playwright/test').Page} page

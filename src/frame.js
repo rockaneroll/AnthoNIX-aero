@@ -92,14 +92,15 @@ export function createFrame(node, bar, { desktop, slot, onAway, onSize }) {
     node.dataset.sheet = sheet;
     onSize(isLarge());
   }
-  /** From now on the window keeps its height, whatever is in it and wherever it goes. */
-  function fixHeight() {
+  /** From now on the window keeps its size, whatever is in it and wherever it goes. */
+  function fixSize() {
     if (phone.matches) return;
     if (!sized) {
       const filled = zone;
       zone = null;
       draw();
-      rect = { ...rect, h: node.getBoundingClientRect().height };
+      const { width: w, height: h } = node.getBoundingClientRect();
+      rect = { ...rect, w, h };
       sized = true;
       zone = filled;
     }
@@ -110,7 +111,7 @@ export function createFrame(node, bar, { desktop, slot, onAway, onSize }) {
   /** @param {PointerEvent} press */
   function dragFloating(press) {
     const before = { rect, zone, sized, home };
-    fixHeight();
+    fixSize();
     const old = rect;
     const box = desktop.getBoundingClientRect();
     const start = { x: press.clientX - box.left, y: press.clientY - box.top };
@@ -209,7 +210,7 @@ export function createFrame(node, bar, { desktop, slot, onAway, onSize }) {
   const stopRim = onDrag(rim, (press) => {
     const before = { rect, zone, sized, home };
     const edges = edgesUnder(press);
-    fixHeight();
+    fixSize();
     const from = zone ? zoneRect(zone, area()) : rect;
     zone = null;
     return {
@@ -253,7 +254,7 @@ export function createFrame(node, bar, { desktop, slot, onAway, onSize }) {
       return draw();
     }
     // A window that fills a side floats again from where it was.
-    fixHeight();
+    fixSize();
     zone = null;
     rect = event.shiftKey
       ? resize(rect, 'se', by, area())
