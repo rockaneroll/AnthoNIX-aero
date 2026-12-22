@@ -373,7 +373,9 @@ test('a file plays in the page itself: it pauses and jumps, the next follows at 
   await expect
     .poll(() => sound(page))
     .toMatchObject({ paused: true, src: null });
-  expect(problems.splice(0).filter((x) => !x.includes('404'))).toEqual([]);
+  // The missing file: a status of 404, and in WebKit on Linux a failed request as well.
+  const others = problems.splice(0).filter((x) => !/404|gone\.mp3/.test(x));
+  expect(others).toEqual([]);
 });
 
 test('files and videos may stand in one list, and one falls silent when the other plays', async ({
