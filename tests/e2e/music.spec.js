@@ -395,11 +395,13 @@ test('files and videos may stand in one list, and one falls silent when the othe
   await expect(video).toBeVisible();
   expect(await sound(page)).toMatchObject({ paused: true });
   expect(await heard(page)).not.toContain('pauseVideo []');
-  // However short the list is, the picture is as high as YouTube asks.
+  // However short the list is, the picture is as high as YouTube asks, and in sight, also in a window moved before.
+  await page.locator('[data-window="music"]').press('ArrowRight');
   await press(page, how, video);
   await expect(page.locator('.music-songs')).toBeHidden();
-  const stage = await page.locator('.music-stage').boundingBox();
-  expect(stage?.height).toBeGreaterThanOrEqual(200);
+  const stage = page.locator('.music-stage');
+  expect((await stage.boundingBox())?.height).toBeGreaterThanOrEqual(200);
+  if (how === 'click') await expect(stage).toBeInViewport({ ratio: 0.99 });
   // A file has no picture, so the list is back, and nothing YouTube's player says counts.
   await press(page, how, page.getByRole('button', { name: 'Next' }));
   await expect.poll(() => heard(page)).toContain('pauseVideo []');

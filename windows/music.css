@@ -255,6 +255,12 @@
   visibility: hidden;
 }
 
+/* With a video among the songs the window comes high enough for its picture, and a window that is moved keeps that. */
+.music-stage:has(.music-frame)::before {
+  height: 200px;
+  content: '';
+}
+
 /* The list: white, as the list of a player was, with the song picked shown as the system showed a selection. */
 .window-body .music-head {
   display: flex;
