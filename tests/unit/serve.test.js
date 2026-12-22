@@ -45,22 +45,37 @@ test('a browser that jumps inside a song gets the part it asks for; a wish that 
     assert.equal(partOf(range, 100), null, range);
 });
 
-test('the site sends that part, and says which it is', async (t) => {
+/**
+ * This folder as a site, with this file in it.
+ * @param {import('node:test').TestContext} t
+ */
+async function serve(t) {
   const server = createSite(import.meta.dirname, '/').listen(0, '127.0.0.1');
   t.after(() => server.close());
   await once(server, 'listening');
-  const address = /** @type {import('node:net').AddressInfo} */ (
+  const { port } = /** @type {import('node:net').AddressInfo} */ (
     server.address()
   );
-  const site = `http://127.0.0.1:${address.port}/serve.test.js`;
-  const whole = await fetch(site);
+  return { server, file: `http://127.0.0.1:${port}/serve.test.js` };
+}
+
+test('the site sends that part, and says which it is', async (t) => {
+  const { file } = await serve(t);
+  const whole = await fetch(file);
   const text = await whole.text();
   assert.equal(whole.status, 200);
-  const part = await fetch(site, { headers: { range: 'bytes=7-12' } });
+  const part = await fetch(file, { headers: { range: 'bytes=7-12' } });
   assert.equal(part.status, 206);
   assert.equal(
     part.headers.get('content-range'),
     `bytes 7-12/${Buffer.byteLength(text)}`,
   );
   assert.equal(await part.text(), 'assert');
+});
+
+test('a browser that drops its request at once, as when a song is skipped, does not stop the site', async (t) => {
+  const { server, file } = await serve(t);
+  server.once('request', (request) => request.socket.destroy());
+  await assert.rejects(fetch(file));
+  assert.equal((await fetch(file)).status, 200);
 });

@@ -67,6 +67,7 @@ export const createSite = (dir, base) =>
   createServer(async (request, response) => {
     const file = fileFor(dir, base, request.url ?? '/');
     const found = file && (await stat(file).catch(() => null));
+    if (response.destroyed) return; // The browser has dropped the request meanwhile.
     if (!file || !found || !found.isFile()) {
       response
         .writeHead(404, { 'content-type': 'text/plain' })
