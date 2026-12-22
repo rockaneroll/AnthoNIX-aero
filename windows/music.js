@@ -1,7 +1,8 @@
 // Music: the songs of content/music.js, dressed as the media players of that time were. The picture is above, the
 // list of songs in the middle, and at the foot a bar of dark glass with a round play button between Previous and
-// Next. YouTube's own player plays each song, with its picture in sight; nothing reaches YouTube until a song is
-// asked for.
+// Next. YouTube's own player plays each song. It is there from the start, because Safari lets a press start a song only
+// in a player that is ready; so YouTube hears of the visit when this window opens, and the cover says so. Its picture
+// comes over the cover while a song plays.
 import music from '../content/music.js';
 import { anchor, musicProblems } from '../src/content.js';
 import { el } from '../src/dom.js';
@@ -103,7 +104,7 @@ export function render(host) {
     el(
       'p',
       { class: 'music-cover-note' },
-      'The songs play from YouTube, which hears of your visit once you press Play.',
+      'The songs play from YouTube, which hears of your visit when this window opens.',
     ),
   );
   const stage = el('div', { class: 'music-stage' }, cover);
@@ -206,6 +207,8 @@ export function render(host) {
   let time = 0;
   let duration = 0;
   let seeking = false;
+  /** Whether the player has a video that is none of these songs. */
+  let astray = false;
   /** Songs that YouTube would not play here. */
   const failed = new Set();
 
@@ -224,6 +227,14 @@ export function render(host) {
     );
   }
 
+  /** Shows the song in hand as the one that plays, and says so. */
+  function announce() {
+    const { title, artist } = tracks[current];
+    astray = false;
+    show(current);
+    said.textContent = `Playing ${title}, by ${artist}.`;
+  }
+
   /** @param {number} n */
   function pick(n) {
     picked = n;
@@ -239,6 +250,7 @@ export function render(host) {
 
   function paint() {
     const busy = playing();
+    host.toggleAttribute('data-on', state === 1);
     play.setAttribute('aria-label', busy ? 'Pause' : 'Play');
     play.replaceChildren(glyph(busy ? 'pause' : 'play'));
     seek.max = String(Math.floor(duration));
@@ -252,7 +264,10 @@ export function render(host) {
       ? `${clockOf(time)} / ${clockOf(duration)}`
       : clockOf(time);
     rows.forEach((row, at) => {
-      row.toggleAttribute('data-current', player.open && at === current);
+      row.toggleAttribute(
+        'data-current',
+        player.open && !astray && at === current,
+      );
       row.toggleAttribute('data-playing', busy && at === current);
     });
   }
@@ -272,33 +287,31 @@ export function render(host) {
   function start(n) {
     current = n;
     pick(n);
-    show(n);
     time = 0;
     duration = 0;
     state = 3;
-    const first = !player.open;
     player.play(tracks[n].video);
-    if (first) {
-      host.toggleAttribute('data-on', true);
-      player.volume(Number(volume.value));
-      if (pressed(mute, 'aria-pressed')) player.mute(true);
-    }
-    said.textContent = `Playing ${tracks[n].title}, by ${tracks[n].artist}.`;
+    announce();
     paint();
   }
 
-  const player = createPlayer(stage, {
-    news({ state: now, time: at, duration: length, muted }) {
-      if (length !== undefined && length > 0) {
+  const songs = tracks.map(({ video }) => video);
+  const player = createPlayer(stage, songs, {
+    news({ video, state: now, time: at, duration: length, muted }) {
+      if (muted !== undefined && muted !== pressed(mute, 'aria-pressed')) {
+        mute.setAttribute('aria-pressed', String(muted));
+        mute.replaceChildren(glyph(muted ? 'muted' : 'speaker'));
+      }
+      // Until a song is asked for the window stays as it opened, and the player's last words on the song before the
+      // one in hand are too late.
+      if (!player.open || video !== songs[current]) return;
+      if (astray) announce();
+      if (length !== undefined) {
         duration = length;
         const cell = rows[current].querySelector('.music-length');
         if (cell) cell.textContent = clockOf(length);
       }
       if (at !== undefined && !seeking) time = at;
-      if (muted !== undefined && muted !== pressed(mute, 'aria-pressed')) {
-        mute.setAttribute('aria-pressed', String(muted));
-        mute.replaceChildren(glyph(muted ? 'muted' : 'speaker'));
-      }
       if (now !== undefined && now !== state) {
         state = now;
         // At the end of a song the next one plays; at the end of the list only when it repeats.
@@ -313,23 +326,38 @@ export function render(host) {
       }
       paint();
     },
-    error() {
-      failed.add(current);
-      rows[current].toggleAttribute('data-failed', true);
-      const cell = rows[current].querySelector('.music-length');
+    error(video) {
+      const n = songs.indexOf(video);
+      failed.add(n);
+      rows[n].toggleAttribute('data-failed', true);
+      const cell = rows[n].querySelector('.music-length');
       if (cell) cell.textContent = 'Not here';
-      said.textContent = `${tracks[current].title} cannot be played here.`;
+      said.textContent = `${tracks[n].title} cannot be played here.`;
+      if (n !== current) return;
       const following = stepFrom(1);
-      if (following !== null) start(following);
-      else {
+      if (following === null) {
         state = -1;
         paint();
-      }
+      } else if (player.open) start(following);
+      else pick(following);
+    },
+    foreign() {
+      if (!player.open || astray) return;
+      // None of these songs plays now, and Play brings the one in hand back.
+      astray = true;
+      state = -1;
+      time = 0;
+      duration = 0;
+      nowTitle.textContent = 'Not in this mix';
+      watch.replaceChildren();
+      said.textContent =
+        'YouTube is playing something that is not in this mix.';
+      paint();
     },
   });
 
   play.addEventListener('click', () => {
-    if (!player.open) start(picked);
+    if (!player.open || astray) start(current);
     else if (playing()) player.pause();
     else player.resume();
   });
@@ -422,6 +450,7 @@ export function render(host) {
 
   pick(0);
   paint();
+  player.volume(Number(volume.value));
   // The play button takes the focus while this window still has it: Space then plays.
   if (host.closest('.window')?.contains(document.activeElement))
     play.focus({ preventScroll: true });

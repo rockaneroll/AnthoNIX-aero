@@ -5,6 +5,11 @@ import { arrive, expect, openIcon, test } from './problems.js';
 test('every configured window opens from its icon and closes again', async ({
   page,
 }, info) => {
+  // A window may show a page from elsewhere in a frame, as Music does. An empty page stands in for it, so that no test
+  // leaves this computer.
+  await page.route(/^https:/, (route) =>
+    route.fulfill({ contentType: 'text/html', body: '' }),
+  );
   await arrive(page, info.config.metadata.own);
   await expect(page).toHaveTitle(config.title);
   await page.getByRole('button', { name: 'Start' }).click();
