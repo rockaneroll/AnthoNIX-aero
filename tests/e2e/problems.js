@@ -41,9 +41,10 @@ export const test =
         });
         page.on('pageerror', (error) => problems.push(String(error)));
         page.on('requestfailed', (request) => {
-          // Leaving a page cuts off a sound that was still loading; that is no fault of the page.
+          // Leaving a page, or going on to the next song, cuts off a sound that was still loading; that is no fault
+          // of the page. WebKit counts a sound among the "other" requests.
           if (
-            request.resourceType() === 'media' &&
+            ['media', 'other'].includes(request.resourceType()) &&
             /abort|cancel/i.test(request.failure()?.errorText ?? '')
           )
             return;
