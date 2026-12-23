@@ -77,7 +77,8 @@ export function render(host, { config, open, close }) {
   const find = (name) =>
     config.windows.find(
       ({ id, title }) =>
-        id === name.toLowerCase() || title.toLowerCase() === name.toLowerCase(),
+        id === name.toLowerCase() ||
+        title.trim().toLowerCase() === name.toLowerCase(),
     );
 
   /** @type {Record<string, (rest: string) => void>} */
