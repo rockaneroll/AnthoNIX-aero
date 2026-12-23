@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
+import config from '../../aero.config.js';
 import { fingerprint, ico, iconsFor } from '../../scripts/lib/icons.js';
 
 const root = mkdtempSync(join(tmpdir(), 'aero-'));
@@ -42,9 +43,9 @@ test('the icons count only while the logo is the one they were made from', () =>
 
 test('the icons of the repository were made from its logo', () => {
   assert.notEqual(
-    iconsFor(join(import.meta.dirname, '../..'), 'brand/logo.svg'),
+    iconsFor(join(import.meta.dirname, '../..'), config.logo),
     null,
-    'brand/logo.svg has changed since its icons were made: run npm run icons',
+    `${config.logo} has changed since its icons were made: run npm run icons`,
   );
 });
 

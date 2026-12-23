@@ -7,13 +7,20 @@ test('every configured window opens from its icon and closes again', async ({
 }, info) => {
   await arrive(page, info.config.metadata.own);
   await expect(page).toHaveTitle(config.title);
-  await page.getByRole('button', { name: 'Start' }).click();
+  await page.locator('.start-button').click();
   await expect(page.locator('.start-name')).toHaveText(config.name);
   await page.keyboard.press('Escape');
   for (const { id } of config.windows) {
     const opened = page.locator(`[data-window="${id}"]`);
     await openIcon(page, id);
-    await expect(opened.locator('.window-body')).not.toBeEmpty();
+    // Words, or a picture, a player or a field alone.
+    const body = opened.locator('.window-body');
+    const other = page.locator(
+      'img, [role="img"], svg, canvas, video, audio, input, textarea',
+    );
+    await expect(
+      body.filter({ hasText: /\S/ }).or(body.filter({ has: other })),
+    ).toBeVisible();
     await expect(opened.getByRole('alert')).toHaveCount(0);
     await opened.locator('.window-close').click();
     await expect(opened).toHaveCount(0);

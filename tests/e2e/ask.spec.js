@@ -1,13 +1,12 @@
-// AskAnthony: it greets, offers questions, answers from the content, and opens the windows that say more.
+// The assistant: it greets, offers questions, answers from the content, and opens the windows that say more.
 import config from '../../aero.config.js';
 import person from '../../content/person.js';
 import projects from '../../content/projects.js';
-import { arrive, expect, openIcon, test } from './problems.js';
+import { arrive, expect, openIcon, opensSafely, test } from './problems.js';
 
 /** @typedef {import('@playwright/test').Page} Page */
 
-const first = person.name.trim().split(/\s+/)[0];
-const name = config.windows.find(({ id }) => id === 'ask')?.title ?? '';
+const name = config.windows.find(({ id }) => id === 'ask')?.title.trim() ?? '';
 
 /** @param {Page} page */
 const box = (page) => page.getByRole('textbox', { name: 'Question' });
@@ -38,7 +37,9 @@ test('it greets, offers questions, and answers what is typed and what is chosen'
   await expect(log(page)).toContainText(`Hello, I am ${name}.`);
   await expect(window.locator('.notice')).toHaveCount(person.fictional ? 1 : 0);
 
-  await page.getByRole('button', { name: `Who is ${person.name}?` }).click();
+  await window
+    .getByRole('button', { name: `Who is ${person.name.trim()}?` })
+    .click();
   await expect(log(page)).toContainText('You say:');
   await expect(log(page).locator('blockquote').last()).toHaveText(
     person.about[0],
@@ -47,12 +48,12 @@ test('it greets, offers questions, and answers what is typed and what is chosen'
   if (touched(page)) await expect(box(page)).not.toBeFocused();
   else await expect(box(page)).toBeFocused();
 
-  await ask(page, `What has ${first} made?`);
+  await ask(page, `What has ${person.name.trim()} made?`);
   await expect(box(page)).toHaveValue('');
   const list = log(page).locator('ul').last();
   for (const { title } of projects) await expect(list).toContainText(title);
 
-  await ask(page, 'What is the meaning of life?');
+  await ask(page, 'What is a frobnicator?');
   await expect(log(page)).toContainText(
     "I can't find that in what this desktop holds.",
   );
@@ -72,14 +73,10 @@ test('a command link opens the window that says more, and links from the content
 }) => {
   await ask(page, 'How can I get in touch?');
   const answer = log(page).locator('.ask-message').last();
-  for (const { label, href } of person.links) {
-    const link = answer.getByRole('link', { name: label });
-    await expect(link).toHaveAttribute('href', href);
-    if (!/^mailto:/i.test(href)) {
-      await expect(link).toHaveAttribute('target', '_blank');
-      await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
-    }
-  }
+  const links = answer.getByRole('link');
+  await expect(links).toHaveCount(person.links.length);
+  for (const [n, { label, href }] of person.links.entries())
+    await opensSafely(links.nth(n), label, href);
   const about = config.windows.find(({ id }) => id === 'about');
   test.skip(!about, 'no about window');
   await answer.getByRole('button', { name: `Open ${about?.title}` }).click();
@@ -119,7 +116,7 @@ test('the line waits for a tap on a touch screen, and the conversation keeps its
 test('a long answer is shown from its question down, and after a click on Ask the line has the focus again', async ({
   page,
 }) => {
-  await ask(page, `What has ${first} made?`);
+  await ask(page, `What has ${person.name.trim()} made?`);
   // However little room there is, the question and the start of the answer are in sight, whole.
   await expect(log(page).locator('.ask-you').last()).toBeInViewport({
     ratio: 1,
@@ -129,7 +126,7 @@ test('a long answer is shown from its question down, and after a click on Ask th
   ).toBeInViewport({ ratio: 1 });
   test.skip(touched(page), 'a touch screen keeps the keyboard down');
   await box(page).fill('Who is it?');
-  await page.getByRole('button', { name: 'Ask', exact: true }).click();
+  await page.locator('.ask-form').getByRole('button', { name: 'Ask' }).click();
   await expect(box(page)).toBeFocused();
 });
 

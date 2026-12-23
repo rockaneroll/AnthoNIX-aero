@@ -17,6 +17,7 @@ import { join, resolve } from 'node:path';
 import { after, test } from 'node:test';
 import { fingerprint } from '../../scripts/lib/icons.js';
 import { isMedia } from '../../scripts/lib/leaks.js';
+import own from '../../aero.config.js';
 import config from '../site/aero.config.js';
 import { makeProject } from '../site/make.js';
 
@@ -88,7 +89,9 @@ test('another configuration makes another site, with nothing left of the first',
   assert.equal(JSON.parse(data).description, 'Tea & "quotes" </script><b>');
 });
 
-test('the name of this project stands in the configuration alone, never in the code', () => {
+test('the name of this project stands in the configuration alone, never in the code', (t) => {
+  // On a desktop with a name of its own, a new window may well say what the desktop was made from.
+  if (!/anthonix/i.test(own.name)) return t.skip('another name');
   for (const folder of ['src', 'windows'])
     for (const entry of readdirSync(join(here, folder), {
       recursive: true,

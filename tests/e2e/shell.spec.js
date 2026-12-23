@@ -37,21 +37,33 @@ test('it lists the windows, opens one by name, and reads the content as text', a
   await type(page, 'type projects');
   for (const { title } of projects) await expect(log).toContainText(title);
   await type(page, 'date');
-  await expect(log).toContainText(`${new Date().getFullYear()}`);
+  const today = await page.evaluate(
+    (lang) => new Date().toLocaleDateString(lang, { dateStyle: 'full' }),
+    config.lang,
+  );
+  await expect(log).toContainText(`The date is ${today}.`);
   await type(page, 'frobnicate');
   await expect(log).toContainText("'frobnicate' is not a command here");
-  await type(page, 'start Projects');
-  await expect(page.locator('[data-window="projects"]')).toBeVisible();
+  const others = config.windows.filter(({ id }) => id !== 'shell');
+  for (const { id, title } of new Set([
+    ...others.slice(0, 1),
+    ...others.slice(-1),
+  ])) {
+    await type(page, `start ${title}`);
+    const opened = page.locator(`[data-window="${id}"]`);
+    await expect(opened).toBeVisible();
+    // On a phone it covers the Shell.
+    await opened.locator('.window-close').click();
+  }
 });
 
 test('ask answers from what the desktop holds, and says how to open the window that says more', async ({
   page,
 }) => {
   const log = page.getByRole('log', { name: 'Output' });
-  const first = person.name.trim().split(/\s+/)[0];
   await type(page, 'ask');
   await expect(log).toContainText('Ask what?');
-  await type(page, `ask who is ${first}`);
+  await type(page, `ask who is ${person.name}`);
   await expect(log).toContainText(`“${person.about[0]}”`);
   const about = config.windows.find(({ id }) => id === 'about');
   if (about)
@@ -119,6 +131,10 @@ test('Up and Down keep the line that was being typed', async ({ page }) => {
 test('it looks like a command line, and a window opened while it loads keeps the front', async ({
   page,
 }, info) => {
+  test.skip(
+    !config.windows.some(({ id }) => id === 'about'),
+    'no about window',
+  );
   const body = page.locator('[data-window="shell"] .window-body');
   expect(
     await body.evaluate((node) => getComputedStyle(node).backgroundColor),
