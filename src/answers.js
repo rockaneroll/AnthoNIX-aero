@@ -320,9 +320,6 @@ const OLDEST = new Set(['oldest', 'first', 'earliest'].map(stem));
 const POINTING =
   /(?:^| )(?:this|these|here|it|the (?:icons?|wallpaper|logo|startup|windows?|desktop|site|page))(?= |$)/;
 
-/** The default name of the assistant, when its window is not in the configuration. */
-const NAME = 'AskAnthony';
-
 /**
  * @typedef {object} Passage A piece of the content that a question can be about.
  * @property {'person' | 'about' | 'project' | 'note' | 'link'} kind
@@ -353,7 +350,8 @@ export function answerer({ config, person, projects, notes }) {
   const written = Array.isArray(notes) ? notes : [];
   const windows = Array.isArray(config.windows) ? config.windows : [];
 
-  const name = windows.find(({ id }) => id === 'ask')?.title.trim() || NAME;
+  // The assistant is called what its window is called; without that window it has no name.
+  const name = windows.find(({ id }) => id === 'ask')?.title.trim() ?? '';
   const who = person.name.trim();
   /** @param {string} id */
   const titleOf = (id) => windows.find((entry) => entry.id === id)?.title;
@@ -366,6 +364,7 @@ export function answerer({ config, person, projects, notes }) {
 
   const kindWords = new Set(KINDS.flatMap(({ words }) => [...words]));
   const nameWords = subjectOf(who);
+  const fullName = ` ${tokensOf(who).map(stem).join(' ')} `;
   // Its own name, as one word and as the words it is made of, unless they are ordinary words or the person's.
   const ownWords = new Set(
     [
@@ -376,8 +375,11 @@ export function answerer({ config, person, projects, notes }) {
       .map(stem)
       .filter((word) => !nameWords.has(word) && !kindWords.has(word)),
   );
+  // The desktop's name, unless the person's: on a desktop called "Ada Example", "Who is Ada?" is about Ada.
   const siteWords = new Set(
-    [...subjectOf(config.name)].filter((word) => !kindWords.has(word)),
+    [...subjectOf(config.name)].filter(
+      (word) => !nameWords.has(word) && !kindWords.has(word),
+    ),
   );
 
   /** @param {string} title */
@@ -482,7 +484,7 @@ export function answerer({ config, person, projects, notes }) {
     const trimmed = text
       .trim()
       .replace(/^(A|An|The) /, (word) => word.toLowerCase());
-    return /[.!?]$/.test(trimmed) ? trimmed : `${trimmed}.`;
+    return /[.!?…。！？]$/.test(trimmed) ? trimmed : `${trimmed}.`;
   };
 
   const unknown = () =>
@@ -495,7 +497,7 @@ export function answerer({ config, person, projects, notes }) {
   const KNOWN = {
     self: () =>
       reply([
-        `I am ${name}, the assistant on this desktop. I look for the words of your question in what its windows hold, and answer with what I find there; when they hold nothing on it, I say so.`,
+        `I am ${name && `${name}, `}the assistant on this desktop. I look for the words of your question in what its windows hold, and answer with what I find there; when they hold nothing on it, I say so.`,
       ]),
     real: () =>
       reply(person.fictional ? [madeUp(person)] : [`${who} is not made up.`], {
@@ -782,7 +784,7 @@ export function answerer({ config, person, projects, notes }) {
       return unknown();
     }
     // A word of five letters or more that it does not know, one slip of a key from one word it does, is that word:
-    // "projcts", "tidewach", "emial".
+    // "projcts", "emial".
     const tokens = tokensOf(text).map((token) => {
       const base = stem(token);
       if (base.length < 5 || STOP.has(token) || known.has(base)) return token;
@@ -793,9 +795,17 @@ export function answerer({ config, person, projects, notes }) {
     if (!words.length) return text.trim() ? unknown() : KNOWN.help(null);
     const said = ` ${tokens.join(' ')} `;
     const stems = new Set(words.map(stem));
-    const named = [...stems].some((word) => nameWords.has(word));
+    // The words of the question beside the person's full name.
+    const line = ` ${tokens.map(stem).join(' ')} `;
+    const inFull = line.includes(fullName);
+    const beside = new Set(line.replaceAll(fullName, ' ').trim().split(' '));
+    const named = inFull || [...stems].some((word) => nameWords.has(word));
 
-    // Which kinds of question it is; a word of the person's name tells none.
+    // Which kinds of question it is. A word of the person's name tells none, unless it stands beside the full name and
+    // no other word tells any: "What has Made Wijaya made?".
+    const others = [...beside].filter((word) => !nameWords.has(word));
+    const telling =
+      inFull && !others.some((word) => kindWords.has(word)) ? beside : others;
     /** @type {Map<string, number>} */
     const score = new Map();
     /** @type {Set<string>} */
@@ -804,8 +814,7 @@ export function answerer({ config, person, projects, notes }) {
     const covered = new Set();
     for (const { kind, words: told, phrases } of KINDS) {
       let found = 0;
-      for (const word of stems)
-        if (told.has(word) && !nameWords.has(word)) found += 2;
+      for (const word of telling) if (told.has(word)) found += 2;
       for (const phrase of phrases)
         if (said.includes(` ${phrase} `)) {
           found += 3;
@@ -846,8 +855,8 @@ export function answerer({ config, person, projects, notes }) {
     const kind = (score.get(asked) ?? 0) > 0 ? asked : '';
     const greeting = bestOf(SAID);
 
-    // Asked who it is, or said to it by its name: it tells who it is, and no more. "What is Anthony's email?" asks
-    // for something it does not hold.
+    // Asked who it is, or said to it by its name: it tells who it is, and no more. An email of its own, say, it does
+    // not hold.
     if (phrased.has('self')) return KNOWN.self(null);
     if ([...stems].some((word) => ownWords.has(word)) && !named)
       return !kind || kind === 'who' || kind === 'help'
@@ -871,9 +880,9 @@ export function answerer({ config, person, projects, notes }) {
         ? KNOWN[greeting](null)
         : fromAny(ranked, 0, pointing, subject);
 
-    const end = [...stems].some((word) => NEWEST.has(word))
+    const end = [...beside].some((word) => NEWEST.has(word))
       ? 'newest'
-      : [...stems].some((word) => OLDEST.has(word))
+      : [...beside].some((word) => OLDEST.has(word))
         ? 'oldest'
         : null;
     const subjects = ranked.filter((match) => match.subject);
@@ -889,7 +898,7 @@ export function answerer({ config, person, projects, notes }) {
     // A project or a note named by its title is what the question is about, whatever else its words tell:
     // "tell me about Kite Mail" is not about mail.
     if (titled) return fromAny(subjects, 0, false, subject);
-    // Asked how to reach the person, a link it names is the answer: "what is Mira's email?".
+    // Asked how to reach the person, a link it names is the answer: "what is Ada's email?".
     if (kind === 'contact') {
       const labelled = ranked.filter(({ passage }) => passage.kind === 'link');
       return labelled.length
@@ -899,10 +908,10 @@ export function answerer({ config, person, projects, notes }) {
           })
         : KNOWN.contact(null);
     }
-    // "Where is Saltmere?": the place is the person's, and the answer says where they are.
+    // Asked where a place is that is the person's, the answer says where they are.
     if (kind === 'where' && subjects[0]?.passage.kind === 'person')
       return KNOWN.where(null);
-    // A word the content holds says more than "who": "who is Mira's cat?".
+    // A word the content holds says more than "who": "who is Ada's cat?".
     const found = fromAny(
       subjects,
       kind === 'who' ? 0 : (score.get(kind) ?? 0),
@@ -914,7 +923,7 @@ export function answerer({ config, person, projects, notes }) {
 
   /**
    * The answer from the passages, if they hold every word of the question that the content could: "what's the
-   * weather in Saltmere?" finds the town, not the weather, and is not answered with the person.
+   * weather in Lisbon?" finds the town, not the weather, and is not answered with the person.
    * @param {Match[]} ranked Best first.
    * @param {string[]} subject
    */
@@ -953,7 +962,7 @@ export function answerer({ config, person, projects, notes }) {
     /** The first thing it says. */
     greeting: reply(
       [
-        `Hello, I am ${name}. I answer questions about ${who}${person.fictional ? ', who is made up,' : ''} and about this desktop, from what its windows hold.`,
+        `Hello, I am ${name || 'the assistant'}. I answer questions about ${who}${person.fictional ? ', who is made up,' : ''} and about this desktop, from what its windows hold.`,
       ],
       { suggest: true },
     ),

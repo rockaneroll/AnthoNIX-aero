@@ -25,8 +25,8 @@ export default {
   // Where the source is: llms.txt and content.json point programs to it. null for none.
   repository: 'https://github.com/rockaneroll/AnthoNIX-aero',
 
-  // Where AskAnthony sends a question for a language model to answer: the address of a proxy you deploy yourself,
-  // which keeps the key. docs/proxy.md says what it must do. null for none: AskAnthony then answers from the desktop.
+  // Where the assistant sends a question for a language model to answer: the address of a proxy you deploy yourself,
+  // which keeps the key. docs/proxy.md says what it must do. null for none: it then answers from the desktop alone.
   proxy: null,
 
   // The desktop's windows, in the order of their icons.
