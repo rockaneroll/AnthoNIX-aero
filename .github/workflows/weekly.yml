@@ -1,0 +1,15 @@
+name: Weekly
+
+# Runs CI once a week as well, so that a change in the tools is noticed before the next change here. This has a file of
+# its own because GitHub turns a workflow with a schedule off in every fork, and CI is to run there.
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
