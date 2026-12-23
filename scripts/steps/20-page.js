@@ -3,7 +3,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { extname, join } from 'node:path';
 import { iconsFor } from '../lib/icons.js';
-import { isFile, load } from '../lib/load.js';
+import { isFile } from '../lib/load.js';
 
 const TYPES = {
   '.svg': 'image/svg+xml',
@@ -68,15 +68,6 @@ export async function run({ root, out, config }) {
         '<link rel="alternate" type="text/plain" href="llms.txt" title="The person, the projects and the notes, for language models" />',
       ].join('\n    ')
     : '';
-  // The addresses that the configured windows show in frames: the page's security policy lets those in, and no
-  // other. The configuration check has made sure that each is "https://" and a host.
-  const frames = new Set();
-  for (const { id } of config.windows) {
-    const module = await load(join(root, `windows/${id}.js`));
-    for (const address of Array.isArray(module.frames) ? module.frames : [])
-      frames.add(String(address));
-  }
-  values.frames = frames.size ? `; frame-src ${[...frames].join(' ')}` : '';
   // The proxy that AskAnthony asks, when there is one: the page may send it questions, and talk to nothing else. The
   // configuration check has made sure that it is a plain address.
   values.connect = config.proxy

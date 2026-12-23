@@ -42,6 +42,12 @@ const KINDS = {
       typeof v === 'string' && /^(https?:\/\/[^\s]+|mailto:[^\s]+)$/i.test(v),
     'must be an address that starts with https://, http:// or mailto:',
   ],
+  sound: [
+    (/** @type {unknown} */ v) =>
+      typeof v === 'string' &&
+      /^windows\/(?!.*\.\.)[\w./-]+\.(mp3|m4a|ogg|opus|wav)$/i.test(v),
+    'must be a sound in windows/, such as "windows/music/a-song.mp3", named with letters, digits, ".", "-" and "_" alone',
+  ],
 };
 
 /**
@@ -148,33 +154,33 @@ export const madeUp = (person, what) =>
     ? `${what} are made up, like ${person.name}.`
     : `${person.name} is made up: an example of what this desktop can hold.`;
 
-/** @param {unknown} music */
-export function musicProblems(music) {
+/**
+ * @param {unknown} music
+ * @param {(path: string) => boolean} [has] Whether the project has a file, which only the build can tell.
+ */
+export function musicProblems(music, has = () => true) {
   const file = 'content/music.js';
   const problems = shapeProblems(file, [], music, { mix: 'text' }, ['tracks']);
   if (!isRecord(music)) return problems;
-  if (!Array.isArray(music.tracks) || music.tracks.length === 0)
+  if (!Array.isArray(music.tracks))
     return [
       ...problems,
-      `${file}: tracks: must be a list with at least one entry`,
+      `${file}: tracks: must be a list, empty if there are none`,
     ];
   music.tracks.forEach((track, i) => {
-    problems.push(
-      ...shapeProblems(
-        file,
-        ['tracks', `entry ${i + 1}`],
-        track,
-        { title: 'text', artist: 'text', album: 'text?', year: 'year?' },
-        ['video'],
-      ),
-    );
-    if (
-      isRecord(track) &&
-      !(typeof track.video === 'string' && /^[\w-]{11}$/.test(track.video))
-    )
-      problems.push(
-        `${file}: tracks, entry ${i + 1}, video: must be the eleven letters, digits, "-" and "_" at the end of a YouTube address`,
+    const wrong = shapeProblems(file, ['tracks', `entry ${i + 1}`], track, {
+      file: 'sound',
+      title: 'text',
+      artist: 'text',
+      album: 'text?',
+      year: 'year?',
+      source: 'address?',
+    });
+    if (!wrong.length && !has(track.file))
+      wrong.push(
+        `${file}: tracks, entry ${i + 1}, file: there is no file "${track.file}"`,
       );
+    problems.push(...wrong);
   });
   return problems;
 }

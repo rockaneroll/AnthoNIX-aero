@@ -27,10 +27,9 @@ forked, and to be read and driven by AI agents.
   desktop from what its windows hold: it quotes and lists, and opens the window
   that says more. When it is not sure, it says it cannot find the answer
   rather than guess. It needs no server and no model.
-- **Music**, a player as the media players of that time were: the picture
-  above, the list of songs, and a bar of dark glass with a round play button
-  that glows blue. The songs play in YouTube's own player, which comes only
-  when one is asked for, with its picture in sight.
+- **Music**, a small player as people carried then: a dark display, a round play
+  button that glows blue, and the list of songs. It comes with one song, made
+  for it from sine waves and noise, and plays the MP3 files that you add.
 - **A Shell window**, a command line for anyone who would rather type: `dir`,
   `start`, `type`, `ask`, `date` and more.
 - **Your content as data.** A person, their projects and their notes live in
@@ -40,15 +39,14 @@ forked, and to be read and driven by AI agents.
   for scripts, which can ask questions too.
 - **For every reader.** The keyboard reaches every window, icon and menu, and
   it all works with less motion and with the reader's own colours. A strict
-  Content Security Policy that lets in the page's own files, YouTube's player
-  in a frame for Music, and your proxy if you add one; and under 80 KB of
-  compressed code on the first visit.
+  Content Security Policy that lets in the page's own files, and your proxy if
+  you add one; and under 80 KB of compressed code on the first visit.
 
 | The startup screen                                                               | A box selection, and the calendar                                                                                                                                                                                                                                                           |
 | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | ![Bubbles rising around the logo](docs/screenshots/startup.jpg)                  | ![Icons selected by a box, and the calendar open](docs/screenshots/calendar.jpg)                                                                                                                                                                                                            |
 | **AskAnthony**                                                                   | **Music**                                                                                                                                                                                                                                                                                   |
-| ![AskAnthony answering which projects are open source](docs/screenshots/ask.jpg) | ![Music with its list of songs, before one plays](docs/screenshots/music.jpg)                                                                                                                                                                                                               |
+| ![AskAnthony answering which projects are open source](docs/screenshots/ask.jpg) | ![Music playing the song that it comes with](docs/screenshots/music.jpg)                                                                                                                                                                                                                    |
 | **The Shell window**                                                             | **On a phone**                                                                                                                                                                                                                                                                              |
 | ![The Shell window listing notes](docs/screenshots/shell.jpg)                    | <img src="docs/screenshots/phone.jpg" alt="About as a sheet on a phone" width="30%"> <img src="docs/screenshots/phone-ask.jpg" alt="AskAnthony listing the projects on a phone" width="30%"> <img src="docs/screenshots/phone-startup.jpg" alt="The startup screen on a phone" width="30%"> |
 
@@ -71,8 +69,8 @@ desktop, as it does here.
    `fictional` to `false` in `person.js`. A new project or note is one more
    entry in its file, and AskAnthony knows it at once. To give the assistant
    another name, change the title of its window, `ask`. Your songs go in
-   `music.js`: a title, an artist, and the id at the end of the song's YouTube
-   address.
+   `music.js`: MP3 files that you made, or that are free to publish. An AI agent
+   can make or find them with you: see [AGENTS.md](AGENTS.md#adding-songs).
 4. In your repository, open **Settings → Pages** and choose **GitHub Actions**
    as the source. A fork also needs its workflows turned on, in the **Actions**
    tab. Every push to `main` then publishes the site.
@@ -124,7 +122,8 @@ files, the history and the built site.
 ## For AI agents
 
 - **To work on the code**, read [AGENTS.md](AGENTS.md): the commands, where
-  everything is, how to make the desktop someone's own and how to add a window.
+  everything is, how to make the desktop someone's own, and how to add songs and
+  windows.
 - **To read the site**, fetch `content.json` or `llms.txt` from its root: the
   person, the projects and the notes from `content/`, and a link to every
   window.
@@ -155,7 +154,7 @@ Then open the address it prints. To work on the code, run `npm install`, then
 | Folder           | What is in it                                                          |
 | ---------------- | ---------------------------------------------------------------------- |
 | `src/`           | The desktop itself                                                     |
-| `windows/`       | One file for each window                                               |
+| `windows/`       | One file for each window, and the song in Music                        |
 | `content/`       | The person, the projects and the notes that the windows show           |
 | `brand/`         | The default logo, its icons and the wallpaper, with terms of their own |
 | `sounds/`        | The startup sound, made from sine waves and noise                      |
@@ -164,7 +163,6 @@ Then open the address it prints. To work on the code, run `npm install`, then
 
 ## Licence
 
-The code is under the [MIT licence](LICENSE). The name, the logo and the
-default wallpaper are not: see [NOTICE.md](NOTICE.md). The songs of the sample
-mix are not in this repository either: Music plays them from YouTube, under
-YouTube's terms. Not affiliated with Microsoft.
+The code, the startup sound and the song in Music are under the
+[MIT licence](LICENSE). The name, the logo and the default wallpaper are not: see
+[NOTICE.md](NOTICE.md). Not affiliated with Microsoft.

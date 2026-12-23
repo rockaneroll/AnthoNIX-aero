@@ -4,6 +4,7 @@ import { createReadStream, realpathSync } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { dirname, extname, join, resolve, sep } from 'node:path';
+import { pipeline } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
@@ -47,25 +48,43 @@ export function fileFor(dir, base, url) {
   return path.endsWith('/') ? join(file, 'index.html') : file;
 }
 
+/**
+ * The part of a file that a browser asks for, as it does to jump inside a song; null for all of it, and for a wish
+ * that makes no sense.
+ * @param {string | undefined} range
+ * @param {number} size
+ */
+export function partOf(range, size) {
+  const [, from, to] = /^bytes=(\d*)-(\d*)$/.exec(range ?? '') ?? [];
+  if (!from && !to) return null;
+  const start = from ? Number(from) : Math.max(0, size - Number(to));
+  const end = from && to ? Math.min(Number(to), size - 1) : size - 1;
+  return start <= end ? { start, end } : null;
+}
+
 /** @param {string} dir @param {string} base */
 export const createSite = (dir, base) =>
   createServer(async (request, response) => {
     const file = fileFor(dir, base, request.url ?? '/');
     const found = file && (await stat(file).catch(() => null));
+    if (response.destroyed) return; // The browser has dropped the request meanwhile.
     if (!file || !found || !found.isFile()) {
       response
         .writeHead(404, { 'content-type': 'text/plain' })
         .end('Not found');
       return;
     }
-    response.writeHead(200, {
+    const part = partOf(request.headers.range, found.size);
+    response.writeHead(part ? 206 : 200, {
       'content-type':
         TYPES[extname(file).toLowerCase()] ?? 'application/octet-stream',
       'cache-control': 'no-store',
+      'accept-ranges': 'bytes',
+      ...(part && {
+        'content-range': `bytes ${part.start}-${part.end}/${found.size}`,
+      }),
     });
-    createReadStream(file)
-      .on('error', () => response.destroy())
-      .pipe(response);
+    pipeline(createReadStream(file, part ?? {}), response, () => {});
   });
 
 const started = process.argv[1] && realpathSync(process.argv[1]);

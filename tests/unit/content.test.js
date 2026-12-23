@@ -45,33 +45,50 @@ test('the content in the repository is right', () => {
   assert.deepEqual(musicProblems(music), []);
 });
 
-test('a song is named by its video on YouTube, with a title and an artist; its album and year may be left out', () => {
-  const song = { video: 'A2zKARkpDW4', title: 'A song', artist: 'Someone' };
-  assert.deepEqual(musicProblems({ mix: 'Mine', tracks: [song] }), []);
+test('a song is a file of the project with a title and an artist; its album, its year and its page may be left out', () => {
+  const song = {
+    file: 'windows/music/a-song.mp3',
+    title: 'A song',
+    artist: 'Someone',
+  };
+  const more = {
+    album: 'An album',
+    year: 2001,
+    source: 'https://example.com/a-song',
+  };
+  const right = { mix: 'Mine', tracks: [song, { ...song, ...more }] };
+  assert.deepEqual(musicProblems(right), []);
   assert.deepEqual(
-    musicProblems({
-      mix: 'Mine',
-      tracks: [{ ...song, album: 'An album', year: 2001 }],
-    }),
-    [],
+    musicProblems(right, () => false),
+    [1, 2].map(
+      (n) =>
+        `content/music.js: tracks, entry ${n}, file: there is no file "windows/music/a-song.mp3"`,
+    ),
   );
-  assert.deepEqual(musicProblems({ mix: 'Mine', tracks: [] }), [
-    'content/music.js: tracks: must be a list with at least one entry',
+  assert.deepEqual(musicProblems({ mix: 'Mine', tracks: [] }), []);
+  assert.deepEqual(musicProblems({ mix: 'Mine' }), [
+    'content/music.js: tracks: must be a list, empty if there are none',
   ]);
   assert.deepEqual(
     musicProblems({
       mix: '',
       tracks: [
-        { ...song, video: 'https://youtu.be/A2zKARkpDW4' },
+        { title: 'A song', artist: 'Someone' },
         { ...song, artist: '', year: 12, extra: true },
+        { ...song, file: 'windows/../a-song.mp3' },
+        { ...song, file: 'windows/a song.mp3' },
+        { ...song, source: 'example.com/a-song' },
       ],
     }),
     [
       'content/music.js: mix: must be some text',
-      'content/music.js: tracks, entry 1, video: must be the eleven letters, digits, "-" and "_" at the end of a YouTube address',
+      'content/music.js: tracks, entry 1, file: is missing',
       'content/music.js: tracks, entry 2, extra: is not a known field',
       'content/music.js: tracks, entry 2, artist: must be some text',
       'content/music.js: tracks, entry 2, year: must be a year such as 2026',
+      'content/music.js: tracks, entry 3, file: must be a sound in windows/, such as "windows/music/a-song.mp3", named with letters, digits, ".", "-" and "_" alone',
+      'content/music.js: tracks, entry 4, file: must be a sound in windows/, such as "windows/music/a-song.mp3", named with letters, digits, ".", "-" and "_" alone',
+      'content/music.js: tracks, entry 5, source: must be an address that starts with https://, http:// or mailto:',
     ],
   );
 });
@@ -177,6 +194,7 @@ test('wrong content stops the build, which names the file, the entry and the fie
     'content/person.js': `export default ${JSON.stringify({ ...someone, name: '' })};`,
     'content/projects.js': `export default ${JSON.stringify([project, { ...project, year: 'soon' }])};`,
     'content/notes.js': `export default ${JSON.stringify([{ ...note, date: '2021-13-01' }])};`,
+    'content/music.js': `export default ${JSON.stringify({ mix: 'Mine', tracks: [{ file: 'windows/music/gone.mp3', title: 'A song', artist: 'Someone' }] })};`,
   });
   assert.match(said, /Fix these:\n/);
   assert.doesNotMatch(said, /aero\.config\.js/);
@@ -184,6 +202,7 @@ test('wrong content stops the build, which names the file, the entry and the fie
     'content/person.js: name: must be some text',
     'content/projects.js: entry 2, year: must be a year',
     'content/notes.js: entry 1, date: must be a date',
+    'content/music.js: tracks, entry 1, file: there is no file "windows/music/gone.mp3"',
   ]) {
     assert.ok(said.includes(line), line);
     assert.equal(said.split(line).length, 2, `${line} once`);

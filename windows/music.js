@@ -1,14 +1,12 @@
-// Music: the songs of content/music.js, dressed as the media players of that time were. The picture is above, the
-// list of songs in the middle, and at the foot a bar of dark glass with a round play button between Previous and
-// Next. YouTube's own player plays each song, with its picture in sight; nothing reaches YouTube until a song is
-// asked for.
+// Music: the songs of content/music.js, in a player as small as the ones people carried. What plays is on a dark display,
+// the buttons on a bar of dark glass under it, with a round play button between Previous and Next, and the songs in a
+// list at the foot. The browser itself plays them, and loads nothing of a song before somebody asks for it.
 import music from '../content/music.js';
 import { anchor, musicProblems } from '../src/content.js';
 import { el } from '../src/dom.js';
-import { createPlayer, YOUTUBE } from '../src/youtube.js';
 
-export const problems = () => musicProblems(music);
-export const frames = [YOUTUBE];
+/** @type {import('../src/types.js').WindowModule['problems']} */
+export const problems = (has) => musicProblems(music, has);
 
 const SVG = 'http://www.w3.org/2000/svg';
 /**
@@ -92,24 +90,9 @@ export function render(host) {
   const { tracks } = music;
   host.classList.add('music');
 
-  const coverTitle = el('p', { class: 'music-cover-title' });
-  const coverMore = el('p', { class: 'music-cover-more' });
-  const cover = el(
-    'div',
-    { class: 'music-cover' },
-    el('span', { class: 'music-disc' }, glyph('note')),
-    coverTitle,
-    coverMore,
-    el(
-      'p',
-      { class: 'music-cover-note' },
-      'The songs play from YouTube, which hears of your visit once you press Play.',
-    ),
-  );
-  const stage = el('div', { class: 'music-stage' }, cover);
-
-  const nowTitle = el('span', { class: 'music-now-title' });
-  const watch = el('span', { class: 'music-watch' });
+  const nowTitle = el('p', { class: 'music-now-title' });
+  const nowMore = el('span', { class: 'music-now-more' });
+  const source = el('span', { class: 'music-source' });
   const clock = el('span', { class: 'music-clock' }, '0:00');
   const seek = el('input', {
     class: 'music-seek',
@@ -127,6 +110,9 @@ export function render(host) {
     role: 'listbox',
     'aria-label': music.mix,
   });
+  const lengths = tracks.map(() =>
+    el('span', { class: 'music-length' }, '–:––'),
+  );
   const rows = tracks.map((track, n) =>
     el(
       'li',
@@ -137,13 +123,9 @@ export function render(host) {
         tabindex: n === 0 ? '0' : '-1',
       },
       el('span', { class: 'music-number' }, String(n + 1)),
-      el(
-        'span',
-        { class: 'music-song' },
-        el('span', { class: 'music-title' }, track.title),
-        el('span', { class: 'music-artist' }, track.artist),
-      ),
-      el('span', { class: 'music-length' }, '–:––'),
+      el('span', { class: 'music-title' }, track.title),
+      el('span', { class: 'music-artist' }, track.artist),
+      lengths[n],
     ),
   );
   list.append(...rows);
@@ -178,16 +160,18 @@ export function render(host) {
   const said = el('p', { class: 'visually-hidden', 'aria-live': 'polite' });
 
   host.append(
-    stage,
-    el('div', { class: 'music-now' }, nowTitle, watch, clock),
-    seek,
     el(
-      'p',
-      { class: 'music-head' },
-      el('span', {}, music.mix),
-      el('span', { class: 'music-count' }, `${tracks.length} songs`),
+      'div',
+      { class: 'music-now' },
+      el('span', { class: 'music-disc' }, glyph('note')),
+      el(
+        'div',
+        { class: 'music-names' },
+        nowTitle,
+        el('p', { class: 'music-now-line' }, nowMore, source),
+      ),
+      el('div', { class: 'music-place' }, seek, clock),
     ),
-    list,
     el(
       'div',
       { class: 'music-bar' },
@@ -195,33 +179,62 @@ export function render(host) {
       el('div', { class: 'music-transport' }, previous, play, next),
       el('div', { class: 'music-sound' }, mute, volume),
     ),
+    el(
+      'p',
+      { class: 'music-head' },
+      el('span', {}, music.mix),
+      el(
+        'span',
+        { class: 'music-count' },
+        `${tracks.length} ${tracks.length === 1 ? 'song' : 'songs'}`,
+      ),
+    ),
+    list,
     said,
   );
 
+  // Without songs the window only says where they go.
+  if (tracks.length === 0) {
+    nowTitle.textContent = 'No songs yet';
+    list.replaceWith(
+      el(
+        'p',
+        { class: 'music-note' },
+        'List your songs in content/music.js, or let your AI agent do it.',
+      ),
+    );
+    for (const control of host.querySelectorAll('button, input'))
+      control.toggleAttribute('disabled', true);
+    return;
+  }
+
+  // One <audio> plays them all: Safari lets a press start a sound only in the element that the press reached, and from
+  // then on the next song may follow there by itself.
+  const audio = new Audio();
   /** The song in hand, and the one picked in the list. */
   let current = 0;
   let picked = 0;
   let order = tracks.map((_, n) => n);
-  let state = -1;
-  let time = 0;
-  let duration = 0;
   let seeking = false;
-  /** Songs that YouTube would not play here. */
+  /** Whether a song has been asked for. */
+  let open = false;
+  /** Whether a press asked for the song in hand; if not, it followed another by itself. */
+  let asked = false;
+  /** Songs that would not play here. */
   const failed = new Set();
 
-  /** @param {HTMLElement} node @param {string} name */
-  const pressed = (node, name) => node.getAttribute(name) === 'true';
-  const playing = () => state === 1 || state === 3;
+  /** @param {HTMLElement} node */
+  const pressed = (node) => node.getAttribute('aria-pressed') === 'true';
+  const playing = () => !audio.paused && !audio.error;
+  /** A browser that refuses to play leaves the song paused. */
+  const go = () => void audio.play().catch(paint);
 
-  /** Shows a song's name, as the stage and the line under it do. @param {number} n */
+  /** Puts a song on the display. @param {number} n */
   function show(n) {
-    const { title, artist, album, year, video } = tracks[n];
-    nowTitle.textContent = `${title} · ${artist}`;
-    coverTitle.textContent = title;
-    coverMore.textContent = [artist, album, year].filter(Boolean).join(' · ');
-    watch.replaceChildren(
-      anchor(`https://www.youtube.com/watch?v=${video}`, 'YouTube'),
-    );
+    const { title, artist, album, year, source: page } = tracks[n];
+    nowTitle.textContent = title;
+    nowMore.textContent = [artist, album, year].filter(Boolean).join(' · ');
+    source.replaceChildren(...(page ? [anchor(page, 'Source')] : []));
   }
 
   /** @param {number} n */
@@ -231,7 +244,7 @@ export function render(host) {
       row.setAttribute('aria-selected', String(at === n));
       row.tabIndex = at === n ? 0 : -1;
     });
-    if (!player.open) {
+    if (!open) {
       current = n;
       show(n);
     }
@@ -239,11 +252,15 @@ export function render(host) {
 
   function paint() {
     const busy = playing();
+    const duration = Number.isFinite(audio.duration) ? audio.duration : 0;
+    const time = seeking ? Number(seek.value) : audio.currentTime;
     play.setAttribute('aria-label', busy ? 'Pause' : 'Play');
     play.replaceChildren(glyph(busy ? 'pause' : 'play'));
+    mute.setAttribute('aria-pressed', String(audio.muted));
+    mute.replaceChildren(glyph(audio.muted ? 'muted' : 'speaker'));
     seek.max = String(Math.floor(duration));
     if (!seeking) seek.value = String(Math.floor(time));
-    seek.disabled = !player.open || !duration;
+    seek.disabled = !duration;
     seek.style.setProperty(
       '--at',
       `${duration ? Math.min(100, (Number(seek.value) / duration) * 100) : 0}%`,
@@ -251,8 +268,9 @@ export function render(host) {
     clock.textContent = duration
       ? `${clockOf(time)} / ${clockOf(duration)}`
       : clockOf(time);
+    if (duration) lengths[current].textContent = clockOf(duration);
     rows.forEach((row, at) => {
-      row.toggleAttribute('data-current', player.open && at === current);
+      row.toggleAttribute('data-current', open && at === current);
       row.toggleAttribute('data-playing', busy && at === current);
     });
   }
@@ -268,118 +286,97 @@ export function render(host) {
     return null;
   }
 
-  /** @param {number} n */
-  function start(n) {
+  /** Brings a song into sight in the list, and moves nothing around the list. @param {number} n */
+  function reveal(n) {
+    const top = rows[n].offsetTop - list.offsetTop;
+    const least = top + rows[n].offsetHeight - list.clientHeight;
+    list.scrollTop = Math.min(top, Math.max(list.scrollTop, least));
+  }
+
+  /** @param {number} n @param {boolean} [byPress] */
+  function start(n, byPress = true) {
+    const { file, title, artist } = tracks[n];
+    open = true;
+    asked = byPress;
     current = n;
     pick(n);
+    reveal(n);
+    failed.delete(n);
+    rows[n].removeAttribute('data-failed');
     show(n);
-    time = 0;
-    duration = 0;
-    state = 3;
-    const first = !player.open;
-    player.play(tracks[n].video);
-    if (first) {
-      host.toggleAttribute('data-on', true);
-      player.volume(Number(volume.value));
-      if (pressed(mute, 'aria-pressed')) player.mute(true);
-    }
-    said.textContent = `Playing ${tracks[n].title}, by ${tracks[n].artist}.`;
+    said.textContent = `Playing ${title}, by ${artist}.`;
+    audio.src = file;
+    go();
     paint();
   }
 
-  const player = createPlayer(stage, {
-    news({ state: now, time: at, duration: length, muted }) {
-      if (length !== undefined && length > 0) {
-        duration = length;
-        const cell = rows[current].querySelector('.music-length');
-        if (cell) cell.textContent = clockOf(length);
-      }
-      if (at !== undefined && !seeking) time = at;
-      if (muted !== undefined && muted !== pressed(mute, 'aria-pressed')) {
-        mute.setAttribute('aria-pressed', String(muted));
-        mute.replaceChildren(glyph(muted ? 'muted' : 'speaker'));
-      }
-      if (now !== undefined && now !== state) {
-        state = now;
-        // At the end of a song the next one plays; at the end of the list only when it repeats.
-        if (now === 0) {
-          const following = stepFrom(1);
-          const round =
-            following !== null &&
-            order.indexOf(following) <= order.indexOf(current);
-          if (following !== null && (!round || pressed(repeat, 'aria-pressed')))
-            start(following);
-        }
-      }
-      paint();
-    },
-    error() {
-      failed.add(current);
-      rows[current].toggleAttribute('data-failed', true);
-      const cell = rows[current].querySelector('.music-length');
-      if (cell) cell.textContent = 'Not here';
-      said.textContent = `${tracks[current].title} cannot be played here.`;
-      const following = stepFrom(1);
-      if (following !== null) start(following);
-      else {
-        state = -1;
-        paint();
-      }
-    },
+  /** The next song plays; after the last of the list only for a press, or when it repeats. @param {boolean} byPress */
+  function goOn(byPress) {
+    const following = stepFrom(1);
+    if (
+      following !== null &&
+      (byPress ||
+        pressed(repeat) ||
+        order.indexOf(following) > order.indexOf(current))
+    )
+      start(following, byPress);
+    else paint();
+  }
+
+  for (const event of [
+    'playing',
+    'pause',
+    'timeupdate',
+    'durationchange',
+    'volumechange',
+  ])
+    audio.addEventListener(event, paint);
+  audio.addEventListener('ended', () => goOn(false));
+  audio.addEventListener('error', () => {
+    failed.add(current);
+    rows[current].toggleAttribute('data-failed', true);
+    lengths[current].textContent = 'Not here';
+    said.textContent = `${tracks[current].title} cannot be played here.`;
+    goOn(asked);
   });
 
   play.addEventListener('click', () => {
-    if (!player.open) start(picked);
-    else if (playing()) player.pause();
-    else player.resume();
+    if (!open || failed.has(current)) start(current);
+    else if (playing()) audio.pause();
+    else go();
   });
   previous.addEventListener('click', () => {
     // A song well under way starts again; near its start, the one before plays.
-    if (player.open && time > 3) {
-      player.seek(0);
-      time = 0;
-      paint();
-      return;
-    }
     const before = stepFrom(-1);
-    if (before !== null) start(before);
+    if (audio.currentTime > 3) audio.currentTime = 0;
+    else if (before !== null) start(before);
   });
-  next.addEventListener('click', () => {
-    const following = stepFrom(1);
-    if (following !== null) start(following);
-  });
+  next.addEventListener('click', () => goOn(true));
   shuffle.addEventListener('click', () => {
-    const on = !pressed(shuffle, 'aria-pressed');
+    const on = !pressed(shuffle);
     shuffle.setAttribute('aria-pressed', String(on));
     order = on ? shuffled(tracks.length, current) : tracks.map((_, n) => n);
   });
   repeat.addEventListener('click', () =>
-    repeat.setAttribute(
-      'aria-pressed',
-      String(!pressed(repeat, 'aria-pressed')),
-    ),
+    repeat.setAttribute('aria-pressed', String(!pressed(repeat))),
   );
   mute.addEventListener('click', () => {
-    const on = !pressed(mute, 'aria-pressed');
-    mute.setAttribute('aria-pressed', String(on));
-    mute.replaceChildren(glyph(on ? 'muted' : 'speaker'));
-    player.mute(on);
+    audio.muted = !audio.muted;
   });
-  const level = () =>
-    volume.style.setProperty('--at', `${Number(volume.value)}%`);
-  level();
-  volume.addEventListener('input', () => {
-    level();
-    player.volume(Number(volume.value));
-  });
+  const level = () => {
+    volume.style.setProperty('--at', `${volume.value}%`);
+    audio.volume = Number(volume.value) / 100;
+    // Whoever moves it wants to hear something.
+    audio.muted = false;
+  };
+  volume.addEventListener('input', level);
   seek.addEventListener('input', () => {
     seeking = true;
-    time = Number(seek.value);
     paint();
   });
   seek.addEventListener('change', () => {
     seeking = false;
-    player.seek(Number(seek.value));
+    audio.currentTime = Number(seek.value);
   });
 
   // The list, as lists were: a click picks a song and a double click plays it; Enter plays the one picked, and the
@@ -421,10 +418,16 @@ export function render(host) {
   });
 
   pick(0);
+  level();
   paint();
   // The play button takes the focus while this window still has it: Space then plays.
   if (host.closest('.window')?.contains(document.activeElement))
     play.focus({ preventScroll: true });
 
-  return () => player.stop();
+  // Stops the sound, and what is still loading of it.
+  return () => {
+    audio.pause();
+    audio.removeAttribute('src');
+    audio.load();
+  };
 }

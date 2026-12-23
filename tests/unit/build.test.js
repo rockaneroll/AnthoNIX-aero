@@ -15,6 +15,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { after, test } from 'node:test';
 import { fingerprint } from '../../scripts/lib/icons.js';
+import { isMedia } from '../../scripts/lib/leaks.js';
 import config from '../site/aero.config.js';
 import { makeProject } from '../site/make.js';
 
@@ -92,7 +93,7 @@ test('the name of this project stands in the configuration alone, never in the c
       recursive: true,
       withFileTypes: true,
     }))
-      if (entry.isFile())
+      if (entry.isFile() && !isMedia(entry.name))
         assert.doesNotMatch(
           readFileSync(join(entry.parentPath, entry.name), 'utf8'),
           /anthonix/i,
@@ -111,43 +112,6 @@ test('the content goes with the site even when no window shows it, for window.ae
   }
   assert.equal(build({}).status, 0);
   assert.ok(!existsSync(join(out, 'content')));
-});
-
-test('the page lets into a frame only the addresses its windows name, and a wrong one stops the build', () => {
-  const policy = () =>
-    /content="(default-src[^"]*)"/.exec(
-      readFileSync(join(out, 'index.html'), 'utf8'),
-    )?.[1] ?? '';
-  const window = (/** @type {string} */ frames) =>
-    `export const frames = ${frames};\nexport function render(host) { host.textContent = 'Framed'; }\n`;
-  const framed = { id: 'framed', title: 'Framed', icon: 'window' };
-  writeFileSync(
-    join(root, 'windows/framed.js'),
-    window("['https://www.example.com']"),
-  );
-  try {
-    assert.equal(build({}).status, 0);
-    assert.doesNotMatch(policy(), /frame-src/);
-    assert.equal(build({ windows: [...config.windows, framed] }).status, 0);
-    assert.match(policy(), /; frame-src https:\/\/www\.example\.com$/);
-    for (const wrong of [
-      "['http://www.example.com']",
-      "['https://www.example.com/embed']",
-      "'https://www.example.com'",
-      '["https://x.example.com\' \'unsafe-inline"]',
-    ]) {
-      writeFileSync(join(root, 'windows/framed.js'), window(wrong));
-      const run = build({ windows: [...config.windows, framed] });
-      assert.notEqual(run.status, 0, wrong);
-      assert.match(
-        run.stderr + run.stdout,
-        /windows\/framed\.js exports frames/,
-        wrong,
-      );
-    }
-  } finally {
-    rmSync(join(root, 'windows/framed.js'));
-  }
 });
 
 test('the page may talk to the proxy alone, and to nothing when there is none', () => {

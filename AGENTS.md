@@ -15,7 +15,7 @@ needed to build; the development tools (types, lint, tests) come from
 
 | To                      | Run                                                                             |
 | ----------------------- | ------------------------------------------------------------------------------- |
-| Build and serve locally | `npm start`, then open the address it prints                                    |
+| Build and serve locally | `npm start` or `npm start -- --port 4310`, then open the address it prints      |
 | Build only              | `npm run build`                                                                 |
 | Check everything        | `npm run check`: types, lint, format, unit tests, build, size budget, leak scan |
 | Format every file       | `npm run format`                                                                |
@@ -34,6 +34,7 @@ every pull request.
 | `aero.config.js`  | Name, texts, tint, logo, wallpaper, startup sound, source address and the list of windows |
 | `content/`        | The person, projects, notes and songs the windows show, as plain data                     |
 | `windows/<id>.js` | One module for each window: `export function render(host, context)`                       |
+| `windows/music/`  | The songs that Music plays, as MP3 files                                                  |
 | `src/`            | The desktop: windows, taskbar, Start menu, clock, startup screen                          |
 | `src/answers.js`  | The assistant's own answers, from `content/` and the configuration; no page needed        |
 | `src/proxy.js`    | The page's side of a proxy: what it sends, and the replies it accepts                     |
@@ -54,12 +55,55 @@ every pull request.
    project's name and logo.
 2. In `content/`, replace the made-up person in `person.js` and set
    `fictional` to `false`; replace the entries of `projects.js` and
-   `notes.js`, and the songs of `music.js`, each a title, an artist and a
-   YouTube video id. A new project, note or song is one more entry in its
-   file.
+   `notes.js`, and put songs in `music.js`, as "Adding songs" says. A new
+   project, note or song is one more entry in its file.
 3. For a new logo, change `logo` and run `npm run icons`.
 4. Run `npm run check`. A wrong field stops the build with a line such as
    `content/notes.js: entry 1, date: must be a date such as "2026-12-16"`.
+
+## Adding songs
+
+Music plays MP3 files and comes with one, "Sea Glass", made for this project from
+sine waves and noise. It is under the MIT licence like the code, so a fork may
+keep it.
+
+Whoever visits the site can take its files along, so a song goes in only if the
+person may publish the file. That rules out commercial songs: buying one, or
+finding it on a streaming or video site, does not allow it. The person's own
+songs are fine. Otherwise ask which of these they want:
+
+- **A song made for them.** Write a script that computes it from waves and noise,
+  with no samples and no melody of somebody else's, or use a music generator
+  whose terms let the person publish what it makes: read them first, above all
+  for a free plan. You can measure whether a song clips and how loud it is (-16
+  LUFS is as loud as "Sea Glass"), but not whether it is any good, so have the
+  person listen to it, and name it, before it is published.
+- **A song that is free to publish.** It is in the public domain, under CC0, or
+  under a licence that lets anyone share it, such as CC BY, with the credit that
+  it asks for; one with NC in its name is not for a commercial site.
+  [Wikimedia Commons](https://commons.wikimedia.org) takes only free files, and
+  [Openverse](https://openverse.org) searches several collections by licence.
+  Read the licence on the file's own page, never from memory. It has to cover
+  the recording, not only the piece: Bach is in the public domain, most
+  recordings of Bach are not. "Royalty-free" music is often allowed inside a
+  video but not as a file of its own. Ask the person before you download one.
+
+Then, for each song:
+
+1. Put it into `windows/music/` as an MP3, under a name of letters, digits, "-"
+   and "_" alone. Make it with this command, even from an MP3: it leaves out the
+   picture and the tags, which may hold personal details.
+   `ffmpeg -i a-song.wav -vn -map_metadata -1 windows/music/a-song.mp3`
+2. Enter it in `media.json`: as `source` who made it and the address it comes
+   from, or how it was made, and as `terms` the name and address of its licence.
+   For the person's own song, or one made for them, ask what others may do with
+   it: `LICENSE` stands for MIT, which lets anyone use it.
+3. Add it to `tracks` in `content/music.js`, in the order the songs should play:
+   `file`, `title` and `artist`, and `album` and `year` if they are known. Give a
+   downloaded one a `source` too, the address of the page with its licence: the
+   player links to it beside the artist.
+4. Run `npm start`, open Music and press Play, and Next for each further song.
+   One marked "Not here" does not play: convert it to MP3 again.
 
 ## Adding a window
 
@@ -67,7 +111,8 @@ every pull request.
    the names in `src/icons.js`.
 2. Add `windows/<id>.js`, which exports `render(host, { config, open, close })`.
    It may return a function that runs when the window closes, and may export
-   `problems()`, which the build runs to check the content the window shows.
+   `problems(has)`, which the build runs to check the content the window shows;
+   `has(path)` tells whether the project has a file.
 3. Put the window's own styles, if it has any, in `windows/<id>.css`: the build
    copies the file and links it in the page. A stylesheet anywhere else is not
    published.
@@ -122,14 +167,8 @@ through its last section, and never write a key into a file, a commit or a chat.
 - No runtime dependencies. Browser modules only, loaded as they are.
 - The page's Content Security Policy allows its own files and nothing else: no
   inline scripts, no inline styles, no `style` attributes in markup. Set styles
-  with classes, or with `node.style` from code. Two things may come from
-  elsewhere. One is a frame: a window module may export `frames`, the
-  addresses whose pages it shows in a frame, each `https://` and a host, and
-  the build lets those in for the windows in the configuration. Music names
-  YouTube's privacy-enhanced player, `https://www.youtube-nocookie.com`, and
-  makes its frame only when a song is asked for; it talks to it with messages,
-  and no script of YouTube's runs in the page. The other is the proxy: with
-  `proxy` set, the page may send requests to its origin, and to no other.
+  with classes, or with `node.style` from code. With `proxy` set, the page may
+  also send requests to the proxy's origin, and to no other.
 - No `innerHTML`, except for the project's own drawings in `src/icons.js` and
   the clock face.
 - Relative paths only: the site works under any path, such as a fork's Pages
@@ -138,7 +177,8 @@ through its last section, and never write a key into a file, a commit or a chat.
   comes from and under which terms. The leak scan refuses one that does not.
 - Types are JSDoc comments, checked by `tsc`. Formatting is Prettier's.
 - The code a first visit loads stays under 80 KB, compressed.
-- A change that a visitor can see comes with a test that fails without it.
+- A change in how the desktop looks or works comes with a test that fails
+  without it. A new song, note or project needs none.
 - Keys, tokens and local paths never go into the repository, and personal
   details only on purpose. The leak scan looks for them in the files, every
   commit and the build, and stops an email address too: one meant to be public
