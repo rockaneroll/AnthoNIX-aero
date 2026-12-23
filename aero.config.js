@@ -1,4 +1,4 @@
-// The one file to change to make this desktop yours.
+// Change this file, and the texts in content/, to make this desktop yours.
 // `npm run build` checks it, and stops with the name of the field when something is wrong.
 
 /** @type {import('./src/types.js').Config} */
@@ -11,7 +11,7 @@ export default {
   // Search engines are asked to stay away until this is true.
   listed: false,
 
-  // The tint of the glass, as #rrggbb.
+  // The tint of the glass, as #rrggbb. The wallpaper shows through it: over the blue one a warm tint turns greyish.
   tint: '#3aa0e8',
 
   // Both files come with their own terms: see brand/LICENSE.md.
