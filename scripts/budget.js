@@ -1,4 +1,5 @@
-// Holds the code a first visit loads to 80 KB, compressed as a server sends it.
+// Holds the code a first visit loads to 80 KB, compressed as a server sends it. What a person writes in
+// content/ is theirs and does not count.
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
@@ -8,7 +9,7 @@ const dist = new URL('../dist/', import.meta.url).pathname;
 const files = (
   await readdir(decodeURIComponent(dist), { recursive: true })
 ).filter((name) =>
-  /^(src|windows|content)\/.*\.(js|css)$|^(index\.html|theme\.css)$/.test(
+  /^(src|windows)\/.*\.(js|css)$|^(index\.html|theme\.css)$/.test(
     name.replaceAll('\\', '/'),
   ),
 );

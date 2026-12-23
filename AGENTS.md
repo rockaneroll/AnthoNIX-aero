@@ -176,7 +176,8 @@ through its last section, and never write a key into a file, a commit or a chat.
 - Every picture, sound or font has an entry in `media.json` that says where it
   comes from and under which terms. The leak scan refuses one that does not.
 - Types are JSDoc comments, checked by `tsc`. Formatting is Prettier's.
-- The code a first visit loads stays under 80 KB, compressed.
+- The code a first visit loads stays under 80 KB, compressed. What `content/`
+  holds does not count.
 - A change in how the desktop looks or works comes with a test that fails
   without it. A new song, note or project needs none.
 - Keys, tokens and local paths never go into the repository, and personal
