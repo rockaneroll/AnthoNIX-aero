@@ -37,6 +37,14 @@ const project = {
   href: 'https://example.com/thing',
 };
 const note = { date: '2021-03-04', title: 'A note', text: ['Words.'] };
+// Windows that show every file in content/, whichever ones the site has.
+const windows = [
+  { id: 'welcome', title: 'Welcome', icon: 'globe' },
+  { id: 'about', title: 'About', icon: 'person' },
+  { id: 'projects', title: 'Projects', icon: 'folder' },
+  { id: 'notes', title: 'Notes', icon: 'book' },
+  { id: 'music', title: 'Music', icon: 'note' },
+];
 
 test('the content in the repository is right', () => {
   assert.deepEqual(personProblems(person), []);
@@ -177,7 +185,7 @@ test('a monogram takes the first letter of the first and the last word, as a rea
 
 /** @param {Record<string, string>} files @returns {string} What the build said. */
 function buildWith(files) {
-  const copy = copyProject();
+  const copy = copyProject({ windows });
   made.push(copy);
   for (const [name, text] of Object.entries(files))
     writeFileSync(join(copy, name), text);
@@ -217,7 +225,7 @@ test('a file that several windows import, written wrong, is named once, as itsel
 });
 
 test('a check that fails is said to have failed, not that its window does not load', () => {
-  const copy = copyProject();
+  const copy = copyProject({ windows });
   made.push(copy);
   const file = join(copy, 'windows/notes.js');
   writeFileSync(
@@ -246,16 +254,10 @@ test('a mail link stays in the page whatever its case; any other opens elsewhere
 
 /** The project with one window only, and a person with no name. @param {string} id */
 function buildWithOnly(id) {
-  const copy = copyProject();
+  const copy = copyProject({
+    windows: [{ id, title: 'Only', icon: 'window' }],
+  });
   made.push(copy);
-  const config = join(copy, 'aero.config.js');
-  writeFileSync(
-    config,
-    readFileSync(config, 'utf8').replace(
-      /windows: \[[\s\S]*?\n {2}\],/,
-      `windows: [{ id: '${id}', title: 'Only', icon: 'window' }],`,
-    ),
-  );
   writeFileSync(
     join(copy, 'content/person.js'),
     `export default ${JSON.stringify({ ...someone, name: '' })};`,
@@ -304,10 +306,9 @@ test('a mistake that shows only when a file runs, and a missing export, are name
 });
 
 test('a broken file of the desktop is named as itself, and the lines of the configuration carry its name', () => {
-  const copy = copyProject();
+  const copy = copyProject({ windows, tint: 'blue' });
   made.push(copy);
   writeFileSync(join(copy, 'src/broken.js'), 'export const x = ;');
-  const config = join(copy, 'aero.config.js');
   const welcome = join(copy, 'windows/welcome.js');
   writeFileSync(
     welcome,
@@ -318,19 +319,11 @@ test('a broken file of the desktop is named as itself, and the lines of the conf
     encoding: 'utf8',
   });
   assert.match(run.stderr, /\n {2}src\/broken\.js: .*in line 1\n/);
-  writeFileSync(
-    config,
-    readFileSync(config, 'utf8').replace(/tint: '[^']*'/, "tint: 'blue'"),
-  );
-  const wrong = spawnSync('node', ['scripts/build.js'], {
-    cwd: copy,
-    encoding: 'utf8',
-  });
-  assert.match(wrong.stderr, /\n {2}aero\.config\.js: tint: /);
+  assert.match(run.stderr, /\n {2}aero\.config\.js: tint: /);
 });
 
 test('the page hint is given only when a window uses the page too early', () => {
-  const copy = copyProject();
+  const copy = copyProject({ windows });
   made.push(copy);
   const welcome = join(copy, 'windows/welcome.js');
   const original = readFileSync(welcome, 'utf8');

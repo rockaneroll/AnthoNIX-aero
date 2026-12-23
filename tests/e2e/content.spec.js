@@ -1,7 +1,7 @@
 // The windows that show content/: whatever the person, projects and notes are, they show all of it, in order,
 // and say so while the person is made up.
 import { spawnSync } from 'node:child_process';
-import { readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import config from '../../aero.config.js';
 import notes from '../../content/notes.js';
@@ -9,16 +9,9 @@ import person from '../../content/person.js';
 import projects from '../../content/projects.js';
 import { createSite } from '../../scripts/serve.js';
 import { copyProject } from '../site/make.js';
-import { arrive, expect, test } from './problems.js';
+import { arrive, expect, opensSafely, test } from './problems.js';
 
 /** @typedef {import('@playwright/test').Page} Page */
-
-/** A link by its whole name: the words, and for one that opens a new tab, what it says about that. @param {string} label */
-const named = (label) =>
-  new RegExp(
-    `^${label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}( \\(opens in a new tab\\))?$`,
-  );
-/** @typedef {import('@playwright/test').Locator} Locator */
 
 /** @param {Page} page @param {string} id */
 async function show(page, id) {
@@ -40,19 +33,6 @@ async function show(page, id) {
 const hide = (page, id) =>
   page.locator(`[data-window="${id}"] .window-close`).click();
 
-/** A link to another site opens a new tab, says so, and tells it nothing; a mail link does none of that. @param {Locator} link @param {string} href */
-async function opensSafely(link, href) {
-  await expect(link).toHaveAttribute('href', href);
-  if (/^mailto:/i.test(href)) {
-    await expect(link).not.toHaveAttribute('target', /./);
-    await expect(link).not.toContainText('new tab');
-  } else {
-    await expect(link).toHaveAttribute('target', '_blank');
-    await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
-    await expect(link).toHaveAccessibleName(/\(opens in a new tab\)$/);
-  }
-}
-
 test('About shows the person, says when they are made up, and opens links safely', async ({
   page,
 }, info) => {
@@ -66,7 +46,9 @@ test('About shows the person, says when they are made up, and opens links safely
   );
   await hide(page, 'welcome');
   const body = await show(page, 'about');
-  await expect(body.getByRole('heading', { name: person.name })).toBeVisible();
+  await expect(
+    body.getByRole('heading', { name: person.name, exact: true }),
+  ).toBeVisible();
   await expect(body.locator('.monogram')).toHaveAttribute(
     'aria-hidden',
     'true',
@@ -87,8 +69,10 @@ test('About shows the person, says when they are made up, and opens links safely
   await expect(body.getByRole('heading', { name: 'Elsewhere' })).toHaveCount(
     person.links.length ? 1 : 0,
   );
-  for (const { label, href } of person.links)
-    await opensSafely(body.getByRole('link', { name: named(label) }), href);
+  const links = body.getByRole('link');
+  await expect(links).toHaveCount(person.links.length);
+  for (const [n, { label, href }] of person.links.entries())
+    await opensSafely(links.nth(n), label, href);
 });
 
 test('Projects and Notes show every entry, newest first, and say when they are made up', async ({
@@ -107,9 +91,11 @@ test('Projects and Notes show every entry, newest first, and say when they are m
   await expect(cards.locator('ul.cards')).toHaveAttribute('role', 'list');
   for (const tags of await cards.locator('ul.tags').all())
     await expect(tags).toHaveAttribute('role', 'list');
-  for (const { title, href } of newestProjects)
-    if (href)
-      await opensSafely(cards.getByRole('link', { name: named(title) }), href);
+  for (const [n, { title, href }] of newestProjects.entries()) {
+    const link = cards.locator('.card').nth(n).getByRole('link');
+    if (href) await opensSafely(link, title, href);
+    else await expect(link).toHaveCount(0);
+  }
   await hide(page, 'projects');
   const writing = await show(page, 'notes');
   const newest = notes.toSorted((a, b) => b.date.localeCompare(a.date));
@@ -132,33 +118,31 @@ test('a new project or note is one entry, a real person is not called made up, a
   const project = copyProject();
   const long = 'Lighthouse'.repeat(12);
   try {
-    // Added at the end of each file, so that only sorting can put them first.
-    const append = (
-      /** @type {string} */ name,
-      /** @type {string} */ entry,
-    ) => {
-      const file = join(project, 'content', name);
+    const write = (/** @type {string} */ name, /** @type {unknown} */ value) =>
       writeFileSync(
-        file,
-        readFileSync(file, 'utf8').replace(/\];\s*$/, `${entry}];\n`),
+        join(project, 'content', name),
+        `export default ${JSON.stringify(value)};\n`,
       );
-    };
-    append(
-      'projects.js',
-      `{ title: '${long}', year: 2999, summary: 'Added in one place: https://example.com/${long}', tags: ['${long}'] }`,
-    );
-    append(
-      'notes.js',
-      `{ date: '2999-01-01', title: 'From the far future', text: ['${long}'] }`,
-    );
-    const personFile = join(project, 'content/person.js');
-    writeFileSync(
-      personFile,
-      readFileSync(personFile, 'utf8')
-        .replace('fictional: true', 'fictional: false')
-        .replace(/links: \[[^\]]*\]/s, 'links: []')
-        .replace(/\n\s*place: '[^']*',/, ''),
-    );
+    // Added at the end, so that only sorting can put them first.
+    write('projects.js', [
+      ...projects,
+      {
+        title: long,
+        year: 2999,
+        summary: `Added in one place: https://example.com/${long}`,
+        tags: [long],
+      },
+    ]);
+    write('notes.js', [
+      ...notes,
+      { date: '2999-01-01', title: 'From the far future', text: [long] },
+    ]);
+    write('person.js', {
+      ...person,
+      fictional: false,
+      links: [],
+      place: undefined,
+    });
     const built = spawnSync('node', ['scripts/build.js'], {
       cwd: project,
       encoding: 'utf8',

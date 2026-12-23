@@ -1,8 +1,9 @@
-// AskAnthony with a proxy in the configuration: a language model answers first, and the desktop answers whenever it
-// cannot. The site is this one, built with a proxy's address; the proxy is a stand-in that keeps to docs/proxy.md.
+// The assistant with a proxy in the configuration: a language model answers first, and the desktop answers whenever it
+// cannot. The site is this one, built with a proxy's address and with windows of the tests' own; the proxy is a
+// stand-in that keeps to docs/proxy.md.
 import { once } from 'node:events';
-import { readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { rmSync } from 'node:fs';
+import config from '../../aero.config.js';
 import person from '../../content/person.js';
 import projects from '../../content/projects.js';
 import { createSite } from '../../scripts/serve.js';
@@ -22,15 +23,15 @@ let project = '';
 let site = '';
 
 test.beforeAll(async () => {
-  project = copyProject();
-  const file = join(project, 'aero.config.js');
-  const config = readFileSync(file, 'utf8');
-  if (!config.includes('\n  proxy: null,'))
-    throw new Error('aero.config.js has no "proxy: null," to change');
-  writeFileSync(
-    file,
-    config.replace('\n  proxy: null,', `\n  proxy: '${PROXY}',`),
-  );
+  project = copyProject({
+    proxy: PROXY,
+    windows: [
+      { id: 'about', title: 'About', icon: 'person' },
+      { id: 'projects', title: 'Projects', icon: 'folder' },
+      { id: 'ask', title: 'AskAnthony', icon: 'chat' },
+      { id: 'shell', title: 'Shell', icon: 'terminal' },
+    ],
+  });
   server = createSite(buildProject(project), '/proxied/').listen(
     0,
     '127.0.0.1',
@@ -203,7 +204,7 @@ test('while the answer is on its way it says so and Ask waits, and a question ty
   await box(page).press('Enter');
   await expect(box(page)).toHaveValue('Next?');
   await log(page)
-    .getByRole('button', { name: `Who is ${person.name}?` })
+    .getByRole('button', { name: `Who is ${person.name.trim()}?` })
     .first()
     .click();
   await expect(log(page).locator('.ask-you')).toHaveCount(1);
@@ -322,9 +323,11 @@ test('programs and the Shell still answer from the desktop, and nothing goes to 
   expect(sent).toHaveLength(0);
 });
 
-test('without a proxy, AskAnthony sends nothing anywhere and says nothing of a model', async ({
+test('without a proxy, the assistant sends nothing anywhere and says nothing of a model', async ({
   page,
 }, info) => {
+  const assistant = config.windows.find(({ id }) => id === 'ask');
+  test.skip(!assistant, 'no ask window');
   /** @type {string[]} */
   const elsewhere = [];
   const own = new URL(String(info.config.metadata.own)).origin;
@@ -333,7 +336,7 @@ test('without a proxy, AskAnthony sends nothing anywhere and says nothing of a m
   });
   await arrive(page, String(info.config.metadata.own));
   await openIcon(page, 'ask');
-  await expect(log(page)).toContainText('AskAnthony says:');
+  await expect(log(page)).toContainText(`${assistant?.title} says:`);
   await expect(log(page)).not.toContainText('language model');
   await ask(page, `Who is ${person.name}?`);
   await expect(log(page).locator('.ask-them blockquote').last()).toHaveText(

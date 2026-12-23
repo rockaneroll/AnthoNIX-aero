@@ -89,6 +89,23 @@ export async function openIcon(page, id) {
 }
 
 /**
+ * A link to another site opens a new tab, says so, and tells it nothing; a mail link does none of that.
+ * @param {import('@playwright/test').Locator} link
+ * @param {string} label
+ * @param {string} href
+ */
+export async function opensSafely(link, label, href) {
+  const mail = /^mailto:/i.test(href);
+  await expect(link).toHaveAttribute('href', href);
+  await expect(link).toHaveAccessibleName(
+    mail ? label : `${label} (opens in a new tab)`,
+  );
+  if (mail) return expect(link).not.toHaveAttribute('target', /./);
+  await expect(link).toHaveAttribute('target', '_blank');
+  await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+}
+
+/**
  * Opens the page and goes past the startup screen at once, as a visitor in a hurry does: Enter starts it where it
  * waits for a press, and Escape skips the rest.
  * @param {import('@playwright/test').Page} page

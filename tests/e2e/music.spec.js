@@ -6,10 +6,10 @@ import { arrive, expect, listen, openIcon, test } from './problems.js';
 /** @typedef {import('@playwright/test').Page} Page */
 /** @typedef {import('../../src/types.js').Track} Track */
 
-// Songs of the tests' own, so that changing content/ never breaks them. Each is the startup sound, a little over five
-// seconds long, at an address of its own.
+// Songs of the tests' own, so that changing content/ never breaks them. Each is the same five seconds of silence, which
+// tests/site/serve.js puts beside the site, at an address of its own.
 const tracks = ['One', 'Two', 'Three', 'Four', 'Five'].map((name) => ({
-  file: `${config.sound}?${name}`,
+  file: `song.wav?${name}`,
   title: `Song ${name}`,
   artist: `Band ${name}`,
 }));
@@ -43,6 +43,9 @@ const sound = (page) =>
       src: audio?.getAttribute('src'),
     };
   });
+/** A button of the player: a window on the desktop may be called Next too. @param {Page} page @param {string} name */
+const button = (page, name) =>
+  page.locator('.music').getByRole('button', { name });
 /** @param {Page} page */
 const playButton = (page) => page.locator('.music-play');
 /** @param {Page} page */
@@ -64,8 +67,8 @@ const allowGone = (problems) =>
 
 test.beforeEach(async ({ page }) => {
   test.skip(
-    !config.sound || !config.windows.some(({ id }) => id === 'music'),
-    'no music window, or no sound to play in it',
+    !config.windows.some(({ id }) => id === 'music'),
+    'no music window',
   );
   await listen(page);
 });
@@ -76,9 +79,7 @@ test('every song that the site itself lists can be played', async ({
   await arrive(page, info.config.metadata.own);
   await openIcon(page, 'music');
   for (const [n, { title }] of music.tracks.entries()) {
-    await press(
-      n === 0 ? playButton(page) : page.getByRole('button', { name: 'Next' }),
-    );
+    await press(n === 0 ? playButton(page) : button(page, 'Next'));
     await expect(row(page, n)).toHaveAttribute('data-playing');
     await expect(page.locator('.music-now-title')).toHaveText(title);
     await expect(clock(page)).toHaveText(/^\d+:\d\d \/ \d+:\d\d$/);
@@ -166,7 +167,7 @@ test('the volume and the mute button reach the song', async ({
   await open(page, tracks);
   await playButton(page).click();
   const volume = page.getByRole('slider', { name: 'Volume' });
-  const mute = page.getByRole('button', { name: 'Mute' });
+  const mute = button(page, 'Mute');
   await volume.fill('40');
   await mute.click();
   expect(await sound(page)).toMatchObject({ volume: 0.4, muted: true });
@@ -196,10 +197,10 @@ test('Next, Previous, a double click and Enter play the song asked for, and pass
   await open(page, [tracks[0], gone(tracks[1]), ...tracks.slice(2)]);
   await playButton(page).click();
   await expect(row(page, 0)).toHaveAttribute('data-playing');
-  await page.getByRole('button', { name: 'Next' }).click();
+  await button(page, 'Next').click();
   await expect(row(page, 1)).toHaveAttribute('data-failed');
   await expect(row(page, 2)).toHaveAttribute('data-playing');
-  await page.getByRole('button', { name: 'Previous' }).click();
+  await button(page, 'Previous').click();
   await expect(row(page, 0)).toHaveAttribute('data-playing');
   await row(page, 4).dblclick();
   await expect(row(page, 4)).toHaveAttribute('data-playing');
@@ -212,7 +213,7 @@ test('Next, Previous, a double click and Enter play the song asked for, and pass
   await playButton(page).click();
   await position(page).fill('4');
   await expect(clock(page)).toHaveText('0:04 / 0:05');
-  await page.getByRole('button', { name: 'Previous' }).click();
+  await button(page, 'Previous').click();
   await expect(clock(page)).toHaveText('0:00 / 0:05');
   await expect(page.locator('.music-now-title')).toHaveText('Song One');
   allowGone(problems);
@@ -247,14 +248,14 @@ test('after the last song it stops, unless it repeats; Shuffle plays each song o
   await position(page).fill('5');
   await expect(playButton(page)).toHaveAttribute('aria-label', 'Play');
   await expect(page.locator('.music-now-title')).toHaveText('Song Three');
-  await page.getByRole('button', { name: 'Repeat' }).click();
+  await button(page, 'Repeat').click();
   await playButton(page).click();
   await position(page).fill('5');
   await expect(row(page, 0)).toHaveAttribute('data-playing');
-  await page.getByRole('button', { name: 'Shuffle' }).click();
+  await button(page, 'Shuffle').click();
   const heard = new Set(['Song One']);
   for (let i = 0; i < 2; i += 1) {
-    await page.getByRole('button', { name: 'Next' }).click();
+    await button(page, 'Next').click();
     heard.add((await page.locator('.music-now-title').textContent()) ?? '');
   }
   expect(heard.size).toBe(3);
@@ -270,7 +271,7 @@ test('a song may name the page it comes from, and the player links to it', async
   await expect(link).toHaveAttribute('href', source);
   await press(playButton(page));
   await expect(link).toBeVisible();
-  await press(page.getByRole('button', { name: 'Next' }));
+  await press(button(page, 'Next'));
   await expect(page.locator('.music-now-title')).toHaveText('Song Two');
   await expect(link).toHaveCount(0);
 });
@@ -281,7 +282,7 @@ test('every button is in full sight, on the narrowest phone too', async ({
   const touch = Boolean(info.project.use.hasTouch);
   if (touch) await page.setViewportSize({ width: 320, height: 568 });
   await open(page, tracks);
-  await expect(page.getByRole('button', { name: 'Mute' })).toBeVisible({
+  await expect(button(page, 'Mute')).toBeVisible({
     visible: !touch,
   });
   const { room, aside } = await page.locator('.music').evaluate((body) => {
@@ -340,11 +341,11 @@ test('the song in hand is in sight, in a long list too', async ({ page }) => {
   const height = (await row(page, 0).boundingBox())?.height ?? 0;
   expect((await last.boundingBox())?.height).toBeCloseTo(height, 0);
   // From the first song, Previous goes round to the last.
-  await press(page.getByRole('button', { name: 'Previous' }));
+  await press(button(page, 'Previous'));
   await expect(last).toHaveAttribute('data-playing');
   await expect(last).toBeInViewport({ ratio: 0.9 });
   // And from the last, Next goes round to the first.
-  await press(page.getByRole('button', { name: 'Next' }));
+  await press(button(page, 'Next'));
   await expect(row(page, 0)).toHaveAttribute('data-playing');
 });
 

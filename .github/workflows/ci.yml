@@ -4,10 +4,8 @@ on:
   pull_request:
   push:
     branches: [main]
-  # Once a week as well, so that a change in the tools is noticed before the next change here.
-  schedule:
-    - cron: '17 6 * * 1'
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read

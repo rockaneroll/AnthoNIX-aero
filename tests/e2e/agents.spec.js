@@ -96,15 +96,14 @@ test('window.aero lists the windows, opens and closes them by name, and says whe
   expect(wrong).toMatch(/nowhere/);
 
   // It answers a question as the assistant does on its own, from the content, never through a model.
-  const first = person.name.trim().split(/\s+/)[0];
   const answer = await page.evaluate(
     (question) => /** @type {any} */ (window).aero.ask(question),
-    `Who is ${first}?`,
+    `Who is ${person.name}?`,
   );
   expect(answer.known).toBe(true);
   expect(answer.text).toContainEqual({ quote: person.about[0] });
   const nothing = await page.evaluate(() =>
-    /** @type {any} */ (window).aero.ask('What is the meaning of life?'),
+    /** @type {any} */ (window).aero.ask('What is a frobnicator?'),
   );
   expect(nothing.known).toBe(false);
   // What a program does with an answer stays with the program.
@@ -127,5 +126,8 @@ test('content.json and llms.txt are there for programs, as JSON and as text', as
   const text = await request.get(`${info.config.metadata.own}llms.txt`);
   expect(text.status()).toBe(200);
   expect(text.headers()['content-type']).toMatch(/^text\/plain/);
-  expect(await text.text()).toContain(`# ${config.name}`);
+  // Without the backslashes that keep a name from being read as Markdown.
+  expect((await text.text()).replace(/\\(.)/g, '$1')).toContain(
+    `# ${config.name.replace(/\s+/g, ' ').trim()}`,
+  );
 });

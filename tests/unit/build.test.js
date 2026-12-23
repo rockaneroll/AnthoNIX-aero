@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import {
   cpSync,
   existsSync,
@@ -16,6 +17,7 @@ import { join, resolve } from 'node:path';
 import { after, test } from 'node:test';
 import { fingerprint } from '../../scripts/lib/icons.js';
 import { isMedia } from '../../scripts/lib/leaks.js';
+import own from '../../aero.config.js';
 import config from '../site/aero.config.js';
 import { makeProject } from '../site/make.js';
 
@@ -87,7 +89,9 @@ test('another configuration makes another site, with nothing left of the first',
   assert.equal(JSON.parse(data).description, 'Tea & "quotes" </script><b>');
 });
 
-test('the name of this project stands in the configuration alone, never in the code', () => {
+test('the name of this project stands in the configuration alone, never in the code', (t) => {
+  // On a desktop with a name of its own, a new window may well say what the desktop was made from.
+  if (!/anthonix/i.test(own.name)) return t.skip('another name');
   for (const folder of ['src', 'windows'])
     for (const entry of readdirSync(join(here, folder), {
       recursive: true,
@@ -194,6 +198,34 @@ test('the icons made from the logo go with the site, and none made from another'
     writeFileSync(join(pictures, 'logo.svg'), logo);
     for (const name of ['favicon.ico', 'apple-touch-icon.png', 'icons.json'])
       rmSync(join(pictures, name));
+  }
+});
+
+test('what a person writes does not count as code, and code over the limit stops the check', () => {
+  const dist = join(root, 'dist');
+  const much = JSON.stringify(randomBytes(90_000).toString('base64'));
+  const measure = () => {
+    const run = build({}, dist);
+    assert.equal(run.status, 0, run.stderr);
+    return spawnSync('node', ['scripts/budget.js'], {
+      cwd: root,
+      encoding: 'utf8',
+    });
+  };
+  cpSync(join(here, 'content'), join(root, 'content'), { recursive: true });
+  try {
+    const before = measure();
+    assert.equal(before.status, 0, before.stdout);
+    writeFileSync(
+      join(root, 'content/notes.js'),
+      `export default [{ title: 'Long', date: '2026-01-31', text: [${much}] }];`,
+    );
+    assert.equal(measure().stdout, before.stdout);
+    writeFileSync(join(root, 'src/much.js'), `export default ${much};`);
+    assert.equal(measure().status, 1);
+  } finally {
+    for (const path of ['content', 'src/much.js', 'dist'])
+      rmSync(join(root, path), { recursive: true, force: true });
   }
 });
 

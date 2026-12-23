@@ -1,4 +1,4 @@
-// The one file to change to make this desktop yours.
+// Change this file, and the texts in content/, to make this desktop yours.
 // `npm run build` checks it, and stops with the name of the field when something is wrong.
 
 /** @type {import('./src/types.js').Config} */
@@ -11,7 +11,7 @@ export default {
   // Search engines are asked to stay away until this is true.
   listed: false,
 
-  // The tint of the glass, as #rrggbb.
+  // The tint of the glass, as #rrggbb. The wallpaper shows through it: over the blue one a warm tint turns greyish.
   tint: '#3aa0e8',
 
   // Both files come with their own terms: see brand/LICENSE.md.
@@ -25,8 +25,8 @@ export default {
   // Where the source is: llms.txt and content.json point programs to it. null for none.
   repository: 'https://github.com/rockaneroll/AnthoNIX-aero',
 
-  // Where AskAnthony sends a question for a language model to answer: the address of a proxy you deploy yourself,
-  // which keeps the key. docs/proxy.md says what it must do. null for none: AskAnthony then answers from the desktop.
+  // Where the assistant sends a question for a language model to answer: the address of a proxy you deploy yourself,
+  // which keeps the key. docs/proxy.md says what it must do. null for none: it then answers from the desktop alone.
   proxy: null,
 
   // The desktop's windows, in the order of their icons.

@@ -1,4 +1,4 @@
-// AskAnthony: questions about the person and this desktop, answered from what its windows hold, in a conversation
+// The assistant: questions about the person and this desktop, answered from what its windows hold, in a conversation
 // as the messengers of that time showed one. Questions to start from, and windows that say more, are command
 // links. The answers come from src/answers.js, which invents nothing; with a proxy in the configuration, a language
 // model answers first, through src/proxy.js, and src/answers.js whenever it cannot.

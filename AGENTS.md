@@ -48,18 +48,30 @@ every pull request.
 
 ## Making it someone's own
 
+All of it happens in `aero.config.js`, `content/`, `media.json` and `README.md`,
+and in new files such as a logo. The code and the tests stay as they are: the
+tests take what they expect from the configuration and the content.
+
 1. In `aero.config.js`, change the name, the texts and the tint, and set
-   `repository` to the new source address, or `null`. At the top of
-   `README.md`, point the CI badge and the link to the live desktop at the new
-   repository and site, and replace or remove the picture, which shows this
-   project's name and logo.
+   `repository` to the new source address, or `null`. A window can be taken off
+   the list, but its files stay, because the tests use them. Its pictures and
+   sounds are published all the same, and so are `person.js`, `projects.js` and
+   `notes.js` in `content/`. At the top of `README.md`, point the CI badge and
+   the link to the live desktop at the new repository and site, and replace or
+   remove the picture, which shows this project's name and logo.
 2. In `content/`, replace the made-up person in `person.js` and set
    `fictional` to `false`; replace the entries of `projects.js` and
    `notes.js`, and put songs in `music.js`, as "Adding songs" says. A new
    project, note or song is one more entry in its file.
-3. For a new logo, change `logo` and run `npm run icons`.
+3. A new logo goes into a folder of its own, not into `brand/`, whose terms are
+   for everything in it. Set `logo` to its path and run `npm run icons`, after
+   choosing the tint, which colours the ground of the phone's icon. Then enter
+   the logo, and the two icons that are now beside it, in `media.json`.
 4. Run `npm run check`. A wrong field stops the build with a line such as
    `content/notes.js: entry 1, date: must be a date such as "2026-12-16"`.
+5. Tell the person what is left to them: the settings on GitHub that the README
+   names, `listed` once they want to be found, and the licence: as `NOTICE.md`
+   stands, their own texts are under MIT too.
 
 ## Adding songs
 
@@ -108,16 +120,20 @@ Then, for each song:
 ## Adding a window
 
 1. Add `{ id, title, icon }` to `windows` in `aero.config.js`. `icon` is one of
-   the names in `src/icons.js`.
+   the names in `src/icons.js`; a new one is one more drawing there.
 2. Add `windows/<id>.js`, which exports `render(host, { config, open, close })`.
    It may return a function that runs when the window closes, and may export
    `problems(has)`, which the build runs to check the content the window shows;
    `has(path)` tells whether the project has a file.
 3. Put the window's own styles, if it has any, in `windows/<id>.css`: the build
    copies the file and links it in the page. A stylesheet anywhere else is not
-   published.
+   published. A `:hover` look goes into `@media (hover: hover)`, so that a finger
+   leaves none behind; a test asks for it.
 4. Build the window's elements with `el()` from `src/dom.js`. Text always goes
    in as text.
+
+The assistant, `content.json` and `llms.txt` hold what `content/` says, not what
+a new window says.
 
 ## The assistant
 
@@ -176,13 +192,16 @@ through its last section, and never write a key into a file, a commit or a chat.
 - Every picture, sound or font has an entry in `media.json` that says where it
   comes from and under which terms. The leak scan refuses one that does not.
 - Types are JSDoc comments, checked by `tsc`. Formatting is Prettier's.
-- The code a first visit loads stays under 80 KB, compressed.
+- The code a first visit loads stays under 80 KB, compressed. What `content/`
+  holds does not count.
 - A change in how the desktop looks or works comes with a test that fails
-  without it. A new song, note or project needs none.
+  without it. A new song, note or project needs none, and neither does a window
+  that only shows something: a test opens every window in the configuration.
 - Keys, tokens and local paths never go into the repository, and personal
   details only on purpose. The leak scan looks for them in the files, every
   commit and the build, and stops an email address too: one meant to be public
-  goes into `scan-allow.txt` as a line such as `email you@example.org`.
+  goes into a new file, `scan-allow.txt`, as a line such as
+  `email you@example.org`.
 
 ## Driving the site
 

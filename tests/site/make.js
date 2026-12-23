@@ -9,7 +9,8 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join, relative, resolve } from 'node:path';
+import config from '../../aero.config.js';
 
 const root = resolve(import.meta.dirname, '../..');
 
@@ -43,22 +44,26 @@ export function makeProject() {
   return copy;
 }
 
-/** A copy of this project as it is, for a test that changes its content. @returns {string} The folder. */
-export function copyProject() {
+/** What the tools keep or leave behind in the project, which no site is made from. */
+const LEFT_OUT =
+  /^(?:\..*|dist(?:-draft-.*)?|node_modules|playwright-report|test-results)$/;
+
+/**
+ * A copy of this project as it is, for a test that changes its content or, with `change`, its configuration.
+ * @param {Partial<import('../../src/types.js').Config>} [change]
+ * @returns {string} The folder.
+ */
+export function copyProject(change) {
   const copy = realpathSync(mkdtempSync(join(tmpdir(), 'aero-')));
-  for (const path of [
-    'package.json',
-    'LICENSE',
-    'aero.config.js',
-    'media.json',
-    'src',
-    'scripts',
-    'windows',
-    'content',
-    'brand',
-    'sounds',
-  ])
-    cpSync(join(root, path), join(copy, path), { recursive: true });
+  cpSync(root, copy, {
+    recursive: true,
+    filter: (path) => !LEFT_OUT.test(relative(root, path)),
+  });
+  if (change)
+    writeFileSync(
+      join(copy, 'aero.config.js'),
+      `export default ${JSON.stringify({ ...config, ...change })};\n`,
+    );
   return copy;
 }
 

@@ -47,7 +47,7 @@ export function render(host) {
       code('docs/proxy.md'),
       ' describes, which an AI agent can do from that page alone, and put its address in ',
       code('proxy'),
-      '. AskAnthony answers from the desktop whenever it cannot.',
+      '. The assistant answers from the desktop whenever it cannot.',
     ),
     el('h3', {}, 'Add a window'),
     el(

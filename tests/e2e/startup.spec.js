@@ -1,8 +1,20 @@
-// The startup screen. The repository's own site has a sound and waits for a press; the test site has none.
+// The startup screen. With a sound it waits for a press; the tests of that need a sound in the configuration, and are
+// skipped without one. The test site has none.
 import config from '../../aero.config.js';
 import { expect, listen, test } from './problems.js';
 
 /** @typedef {import('@playwright/test').Page} Page */
+
+/** The address of the site's own sound. @param {string} own */
+const soundOf = (own) => new URL(config.sound ?? '', own).href;
+
+/** Takes out what a sound that was given up brings, and nothing else. @param {string[]} problems @param {string} own */
+const allowGivenUp = (problems, own) =>
+  problems.push(
+    ...problems
+      .splice(0)
+      .filter((line) => !config.sound || !line.includes(soundOf(own))),
+  );
 
 /** @param {Page} page */
 const played = (page) =>
@@ -32,6 +44,9 @@ async function stopClock(page) {
 }
 
 /** @param {Page} page */
+const enter = (page) =>
+  page.locator('#startup').getByRole('button', { name: 'Enter' });
+/** @param {Page} page */
 const state = (page) => page.locator('#startup').getAttribute('data-state');
 /** Read at once: a waiting check would let the page's clock run on. @param {Page} page */
 const gone = async (page) => (await page.locator('#startup').count()) === 0;
@@ -47,13 +62,14 @@ const behind = (page) =>
 test('with a sound it waits for a press, plays the sound once and brings up the desktop by itself', async ({
   page,
 }, info) => {
+  test.skip(!config.sound, 'no startup sound');
   await listen(page);
   await stopClock(page);
   await page.goto(info.config.metadata.own);
-  const startup = page.locator('#startup');
-  const enter = startup.getByRole('button', { name: 'Enter' });
-  await expect(enter).toBeFocused();
-  await expect(startup.getByText(config.name)).toBeVisible();
+  await expect(enter(page)).toBeFocused();
+  const name = page.locator('.startup-name');
+  await expect(name).toHaveText(config.name);
+  await expect(name).toBeVisible();
   const covered = await behind(page);
   expect(covered.length).toBeGreaterThanOrEqual(3);
   expect(covered.every(Boolean)).toBe(true);
@@ -62,9 +78,7 @@ test('with a sound it waits for a press, plays the sound once and brings up the 
   expect(await played(page)).toEqual([]);
 
   await page.keyboard.press('Enter');
-  expect(await played(page)).toEqual([
-    new URL(config.sound ?? '', info.config.metadata.own).href,
-  ]);
+  expect(await played(page)).toEqual([soundOf(info.config.metadata.own)]);
   await page.clock.runFor(4_700);
   expect(await state(page)).toBe('rising');
   await page.clock.runFor(200);
@@ -77,6 +91,7 @@ test('with a sound it waits for a press, plays the sound once and brings up the 
 });
 
 test('a sound that begins in time is not cut', async ({ page }, info) => {
+  test.skip(!config.sound, 'no startup sound');
   await listen(page);
   await stopClock(page);
   await page.goto(info.config.metadata.own);
@@ -87,7 +102,7 @@ test('a sound that begins in time is not cut', async ({ page }, info) => {
   await page.clock.runFor(1_100);
   expect(await sound(page)).toEqual({
     paused: false,
-    src: expect.stringContaining('.mp3'),
+    src: soundOf(info.config.metadata.own),
   });
 });
 
@@ -95,34 +110,31 @@ test('a sound that does not begin within a second is left out', async ({
   page,
   problems,
 }, info) => {
+  test.skip(!config.sound, 'no startup sound');
   await listen(page);
   await stopClock(page);
   let release = () => {};
   const held = new Promise((resolve) => (release = () => resolve(null)));
-  await page.route('**/*.mp3', async (route) => {
+  await page.route(soundOf(info.config.metadata.own), async (route) => {
     await held;
     await route.continue().catch(() => {});
   });
   // Safari counts a sound that is still loading as part of the page.
   await page.goto(info.config.metadata.own, { waitUntil: 'domcontentloaded' });
-  await expect(page.getByRole('button', { name: 'Enter' })).toBeFocused();
+  await expect(enter(page)).toBeFocused();
   await page.keyboard.press('Enter');
   await page.clock.runFor(1_000);
   release();
   await page.waitForTimeout(1_000);
   expect(await sound(page)).toEqual({ paused: true, src: null });
-  // The request that was given up.
-  problems.splice(
-    0,
-    problems.length,
-    ...problems.filter((x) => !/\.mp3/.test(x)),
-  );
+  allowGivenUp(problems, info.config.metadata.own);
 });
 
 test('a skip lets the sound die away, and stops one that has not begun', async ({
   page,
   problems,
 }, info) => {
+  test.skip(!config.sound, 'no startup sound');
   await listen(page);
   await stopClock(page);
   await page.goto(info.config.metadata.own);
@@ -137,12 +149,12 @@ test('a skip lets the sound die away, and stops one that has not begun', async (
 
   let release = () => {};
   const held = new Promise((resolve) => (release = () => resolve(null)));
-  await page.route('**/*.mp3', async (route) => {
+  await page.route(soundOf(info.config.metadata.own), async (route) => {
     await held;
     await route.continue().catch(() => {});
   });
   await page.goto(info.config.metadata.own, { waitUntil: 'domcontentloaded' });
-  await expect(page.getByRole('button', { name: 'Enter' })).toBeFocused();
+  await expect(enter(page)).toBeFocused();
   await page.keyboard.press('Enter');
   await page.keyboard.press('Escape');
   release();
@@ -151,18 +163,15 @@ test('a skip lets the sound die away, and stops one that has not begun', async (
   expect(await page.evaluate(() => 'begun' in window && window.begun)).toBe(
     false,
   );
-  problems.splice(
-    0,
-    problems.length,
-    ...problems.filter((x) => !/\.mp3/.test(x)),
-  );
+  allowGivenUp(problems, info.config.metadata.own);
 });
 
 test('a press while it runs goes straight to the desktop, but a double click only starts it', async ({
   page,
 }, info) => {
+  test.skip(!config.sound, 'no startup sound');
   await page.goto(info.config.metadata.own);
-  await page.getByRole('button', { name: 'Enter' }).dblclick();
+  await enter(page).dblclick();
   expect(await state(page)).toBe('rising');
   await page.locator('#startup').click();
   expect(await state(page)).toBe('leaving');
@@ -176,6 +185,7 @@ test('a press while it runs goes straight to the desktop, but a double click onl
 test('the keyboard skips it from anywhere, and a held key does not', async ({
   page,
 }, info) => {
+  test.skip(!config.sound, 'no startup sound');
   await page.goto(info.config.metadata.own);
   // Away from the button, Enter still starts it.
   await page.keyboard.press('Tab');
@@ -249,12 +259,14 @@ test('the screen is drawn before any code runs, and lets nothing show through', 
   await expect(page.locator('.startup-name')).toHaveText(config.name);
   await expect(page.locator('#startup')).toBeVisible();
   await expect(page.locator('.icon')).toHaveCount(0);
-  // Its place is kept, unseen, until the code that answers it runs.
+  // With a sound there is a button. Its place is kept, unseen, until the code that answers it runs.
   await expect(page.locator('.startup-enter')).toBeHidden();
   const name = await page.locator('.startup-name').boundingBox();
   release();
-  await expect(page.getByRole('button', { name: 'Enter' })).toBeVisible();
-  expect(await page.locator('.startup-name').boundingBox()).toEqual(name);
+  if (config.sound) {
+    await expect(enter(page)).toBeVisible();
+    expect(await page.locator('.startup-name').boundingBox()).toEqual(name);
+  }
 
   await page.emulateMedia({ forcedColors: 'active' });
   const colour = await page
@@ -278,14 +290,10 @@ test('the screen stays within reach on small screens, with a long name', async (
     expect(card && card.x >= 0 && card.x + card.width <= width).toBe(true);
     expect(card && card.y >= 0 && card.y + card.height <= height).toBe(true);
     await page.goto(info.config.metadata.own);
-    await expect(page.getByRole('button', { name: 'Enter' })).toBeInViewport({
-      ratio: 1,
-    });
+    await expect(
+      config.sound ? enter(page) : page.locator('.startup-name'),
+    ).toBeInViewport({ ratio: 1 });
   }
   // Leaving the page stops the sound that was loading, which is no fault.
-  problems.splice(
-    0,
-    problems.length,
-    ...problems.filter((x) => !/\.mp3/.test(x)),
-  );
+  allowGivenUp(problems, info.config.metadata.own);
 });

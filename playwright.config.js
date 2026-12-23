@@ -1,7 +1,7 @@
 import { defineConfig } from '@playwright/test';
 
 // Both sites stand on a path of their own, as a site on GitHub Pages does.
-const OWN = 'http://127.0.0.1:4180/anthonix-aero/';
+const OWN = 'http://127.0.0.1:4180/own/';
 const TEST = 'http://127.0.0.1:4181/some/path/';
 
 const desktop = { viewport: { width: 1280, height: 800 } };
@@ -23,18 +23,10 @@ export default defineConfig({
     { name: 'phone-safari', use: { ...phone, browserName: 'webkit' } },
   ],
   metadata: { own: OWN },
-  webServer: [
-    {
-      command:
-        'node scripts/build.js && node scripts/serve.js --base /anthonix-aero/',
-      url: OWN,
-      reuseExistingServer: false,
-    },
-    {
-      command: 'node tests/site/serve.js',
-      url: TEST,
-      reuseExistingServer: false,
-      gracefulShutdown: { signal: 'SIGTERM', timeout: 1000 },
-    },
-  ],
+  webServer: {
+    command: 'node tests/site/serve.js',
+    url: TEST,
+    reuseExistingServer: false,
+    gracefulShutdown: { signal: 'SIGTERM', timeout: 1000 },
+  },
 });

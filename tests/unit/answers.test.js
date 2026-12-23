@@ -428,15 +428,18 @@ test('it knows its own name, and a new one; it says hello and you are welcome, a
     "Ada Example's notes, newest first:",
   );
   assert.match(words(renamed('Help').answer('help')), /^Ask about Ada Example/);
-  assert.equal(
-    make({
-      config: {
-        ...desk,
-        windows: desk.windows.filter(({ id }) => id !== 'ask'),
-      },
-    }).name,
-    'AskAnthony',
+  // Without its window it has no name, and says none.
+  const nameless = make({
+    config: {
+      ...desk,
+      windows: desk.windows.filter(({ id }) => id !== 'ask'),
+    },
+  });
+  assert.match(
+    words(nameless.answer('Who are you?')),
+    /^I am the assistant on this desktop\./,
   );
+  assert.match(words(nameless.greeting), /^Hello, I am the assistant\./);
 
   assert.match(words(make().answer('Hello!')), /^Hello\./);
   assert.match(words(make().answer('Good morning!')), /^Hello\./);
@@ -483,6 +486,91 @@ test('a title made of words that tell a kind of question takes no question over'
     ).text[0],
     "Nora Page's projects, newest first:",
   );
+});
+
+test('a desktop called after its person takes no question about them over', () => {
+  /** What it answers, whatever the desktop is called. @param {string} name @param {string} question */
+  const said = (name, question) =>
+    JSON.stringify(
+      make({ config: { ...desk, name } }).answer(question),
+    ).replace(`This is ${name}:`, 'This is the desktop:');
+  for (const name of ['Ada Example', "Ada's Desk", 'Example & Kiln']) {
+    for (const question of [
+      ...make().suggestions,
+      'Ada',
+      'Tell me about Ada Example',
+      'Where does Ada live?',
+    ])
+      assert.equal(
+        said(name, question),
+        said(desk.name, question),
+        `${name}: ${question}`,
+      );
+    assert.match(said(name, 'What is this?'), /This is the desktop:/, name);
+  }
+  // A word that only the desktop's name has still means the desktop.
+  assert.match(said('Example & Kiln', 'What is Kiln?'), /This is the desktop:/);
+});
+
+test("a word such as New or Made in the person's name is no part of what is asked, and one beside it is", () => {
+  /** @param {string} name @param {string} question @param {string} said */
+  const says = (name, question, said) =>
+    assert.ok(
+      words(make({ person: { ...ada, name } }).answer(question)).startsWith(
+        `${name}'s ${said}`,
+      ),
+      `${name}: ${question}`,
+    );
+  for (const name of [
+    'New Tide Press',
+    'First Light',
+    'The Last Pages',
+    'Current',
+    'Made',
+    'Made Wijaya',
+    'Ida Made',
+    'Will Last',
+    'It',
+    'Link & Link',
+  ]) {
+    says(name, `What has ${name} made?`, 'projects, newest first:');
+    says(name, `What has ${name} written?`, 'notes, newest first:');
+    says(name, 'What is the last project?', 'newest project: Kite Mail');
+    says(name, 'What is the first project?', 'oldest project: Quiet Bell');
+  }
+  // Called by a part of the name, or with "and" for "&".
+  says('James Last', "What is James's last project?", 'newest project: Kite');
+  says('Job A. Cohen', 'What has Job Cohen made?', 'projects, newest first:');
+  says('Work & Co', 'What has Work and Co written?', 'notes, newest first:');
+  says(
+    'Story Musgrave',
+    'Hello Story, what has Story Musgrave written?',
+    'notes, newest first:',
+  );
+  const page = make({ person: { ...ada, name: 'James Patrick Page' } });
+  for (const question of [
+    'Tell me about James Page',
+    'James Patrick Page? What is James Patrick Page like?',
+  ])
+    assert.deepEqual(
+      page.answer(question),
+      page.answer('Who is James Patrick Page?'),
+      question,
+    );
+});
+
+test('a description keeps the stop it ends with, in any script, and gets one when it has none', () => {
+  for (const [description, said] of [
+    ['A desk for the tests', 'a desk for the tests.'],
+    ['Is it a desk?', 'Is it a desk?'],
+    ['一张书桌。', '一张书桌。'],
+    ['More to come…', 'More to come…'],
+  ])
+    assert.equal(
+      make({ config: { ...desk, description } }).answer('What is this?')
+        .text[0],
+      `This is Test Desk: ${said}`,
+    );
 });
 
 test('it offers only the windows that are there, and says where a quote comes from without them', () => {

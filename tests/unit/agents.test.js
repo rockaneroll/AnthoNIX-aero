@@ -29,7 +29,7 @@ function built(project) {
 }
 
 test('content.json holds everything the windows show, newest first, with a link to each window', () => {
-  const { json, page } = built(copyProject());
+  const { json, page } = built(copyProject({ listed: false }));
   assert.equal(json.format, 1);
   assert.equal(json.name, config.name);
   assert.equal(json.repository, config.repository);
@@ -54,18 +54,27 @@ test('content.json holds everything the windows show, newest first, with a link 
 });
 
 test('llms.txt says the same as plain text, and says when the person is made up', () => {
-  const { text } = built(copyProject());
-  assert.match(
-    text,
-    new RegExp(`^# ${config.name}\\n\\n> ${config.description}\\n`),
+  // Without the backslashes that keep a name such as "it's_brown" from being read as Markdown.
+  const text = built(copyProject()).text.replace(/\\(.)/g, '$1');
+  // Each text stands on one line there, with one space where it has more.
+  const line = (/** @type {string} */ words) =>
+    words.replace(/\s+/g, ' ').trim();
+  assert.ok(
+    text.startsWith(
+      `# ${line(config.name)}\n\n> ${line(config.description)}\n`,
+    ),
   );
-  assert.ok(text.includes(person.name));
-  assert.equal(text.includes('(made up)'), person.fictional);
-  for (const { title } of projects) assert.ok(text.includes(title), title);
+  assert.ok(text.includes(line(person.name)));
+  assert.equal(
+    text.includes(`- Name: ${line(person.name)} (made up)`),
+    person.fictional,
+  );
+  for (const { title } of projects)
+    assert.ok(text.includes(line(title)), title);
   for (const { title } of notes)
-    assert.ok(text.includes(`### ${title}`), title);
+    assert.ok(text.includes(`### ${line(title)}`), title);
   for (const { id, title } of config.windows)
-    assert.ok(text.includes(`- [${title}](./#${id})`), id);
+    assert.ok(text.includes(`- [${line(title)}](./#${id})`), id);
   assert.ok(text.includes('- [content.json](content.json)'));
   if (config.repository) assert.ok(text.includes(`(${config.repository})`));
 });
@@ -81,13 +90,7 @@ test('a project without content gets the windows alone', () => {
 });
 
 test('once search engines are let in, the page names both files', () => {
-  const project = copyProject();
-  const file = join(project, 'aero.config.js');
-  writeFileSync(
-    file,
-    readFileSync(file, 'utf8').replace('listed: false', 'listed: true'),
-  );
-  const { page } = built(project);
+  const { page } = built(copyProject({ listed: true }));
   assert.match(
     page,
     /<link rel="alternate" type="application\/json" href="content\.json"/,

@@ -60,20 +60,28 @@ desktop, as it does here.
 ## Make it yours
 
 1. Fork this repository, or press **Use this template**.
-2. In `aero.config.js`, change the name, the texts and the tint, and set
-   `repository` to your own address. The pictures, the startup sound and the
-   list of windows are there too. At the top of this README, point the CI badge
-   and the link to the live desktop at your own repository and site, and change
-   the picture, which shows this project's name and logo.
-3. Put yourself in `content/`: `person.js`, `projects.js` and `notes.js`. Set
-   `fictional` to `false` in `person.js`. A new project or note is one more
-   entry in its file, and AskAnthony knows it at once. To give the assistant
-   another name, change the title of its window, `ask`. Your songs go in
-   `music.js`: MP3 files that you made, or that are free to publish. An AI agent
-   can make or find them with you: see [AGENTS.md](AGENTS.md#adding-songs).
-4. In your repository, open **Settings → Pages** and choose **GitHub Actions**
+2. In your repository, open **Settings → Pages** and choose **GitHub Actions**
    as the source. A fork also needs its workflows turned on, in the **Actions**
-   tab. Every push to `main` then publishes the site.
+   tab. Every push to `main` then publishes the site, and **Settings → Pages**
+   shows its address. To publish it at once, choose **Pages** in the **Actions**
+   tab and press **Run workflow**. A run that failed before this setting does no
+   harm.
+3. In `aero.config.js`, change the name, the texts and the tint, and set
+   `repository` to your own address. The pictures, the startup sound and the
+   list of windows are there too. You can take a window off the list, but keep
+   its files, because the tests use them. Its pictures and sounds are published
+   all the same, and so are the texts in `content/` about you, your projects and
+   your notes. At the top of this README, point the CI badge and the link to the
+   live desktop at your own repository and site, and change the picture, which
+   shows this project's name and logo.
+4. Put yourself in `content/`: `person.js`, `projects.js` and `notes.js`. Set
+   `fictional` to `false` in `person.js`. A new project or note is one more
+   entry in its file, and AskAnthony knows it at once. As [NOTICE.md](NOTICE.md)
+   stands, your texts are under the MIT licence, like the code. To give the
+   assistant another name, change the title of its window, `ask`. Your songs go
+   in `music.js`: MP3 files that you made, or that are free to publish. An AI
+   agent can make or find them with you: see
+   [AGENTS.md](AGENTS.md#adding-songs).
 5. When you are ready to be found, set `listed` to `true` in `aero.config.js`.
    Until then the page asks search engines to stay away.
 6. To have a language model answer too, build the proxy that
@@ -85,7 +93,8 @@ when something is wrong.
 
 A new window is one more entry in the list of windows, and one file in
 `windows/`, with its styles, if any, in a file of the same name ending in
-`.css`: see [AGENTS.md](AGENTS.md#adding-a-window).
+`.css`: see [AGENTS.md](AGENTS.md#adding-a-window). AskAnthony answers from
+`content/`, so it does not know what a new window says.
 
 The startup screen plays its sound after a press, since a browser plays nothing
 before one. Set `sound` to `null` and it runs at once, without a sound.
@@ -93,16 +102,19 @@ before one. Set `sound` to `null` and it runs at once, without a sound.
 The logo is also the page's icon. A browser that shows no SVG icon in its tabs,
 and a phone's home screen, need small pictures made from it: after changing the
 logo, run `npm install` and `npx playwright install chromium` once, and then
-`npm run icons`. Until you do, the build leaves out the old ones and the page
-shows the logo alone.
+`npm run icons`, which puts them beside the logo. Until you do, the page shows
+the logo alone, and `npm run check` fails and says why.
 
-A picture or sound for a window goes into `windows/`, with a line in
-`media.json` that says where it comes from and under which terms; so do a logo
-and a wallpaper of your own. The leak scan asks for that line, and stops keys,
-addresses and other things that should not be public. It stops a real email
-address too: to publish yours, add a line such as `email you@example.org`, with
-your own address, to `scan-allow.txt`. It is then allowed everywhere: in the
-files, the history and the built site.
+A picture or sound for a window goes into `windows/`. A logo or a wallpaper of
+your own goes into a new folder, such as `pictures/`: the terms in `brand/` are
+for everything in that folder. Each new file needs a line in `media.json` that
+says where it comes from and under which terms, and so do the two icons made
+from a logo and a new picture for this README. The leak scan asks for that line,
+and stops keys, addresses and other things that should not be public. It stops a
+real email address too: to publish yours, put a line such as
+`email you@example.org`, with your own address, into a new file,
+`scan-allow.txt`. It is then allowed everywhere: in the files, the history and
+the built site.
 
 ## Use it
 

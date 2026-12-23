@@ -68,7 +68,7 @@ export async function run({ root, out, config }) {
         '<link rel="alternate" type="text/plain" href="llms.txt" title="The person, the projects and the notes, for language models" />',
       ].join('\n    ')
     : '';
-  // The proxy that AskAnthony asks, when there is one: the page may send it questions, and talk to nothing else. The
+  // The proxy that the assistant asks, when there is one: the page may send it questions, and talk to nothing else. The
   // configuration check has made sure that it is a plain address.
   values.connect = config.proxy
     ? `; connect-src ${new URL(config.proxy).origin}`
