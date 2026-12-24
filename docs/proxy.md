@@ -66,7 +66,7 @@ origin:
 
 ```json
 {
-  "answer": "Mira Tidewell has made three things:\n- Tidewatch\n- Bearing\n- Fog Signal",
+  "answer": "Mira Tidewell has made four things:\n- Tidewatch\n- Bearing\n- Fog Signal\n- Glass Floats",
   "open": ["projects"],
   "links": ["https://example.com/tidewatch"],
   "known": true

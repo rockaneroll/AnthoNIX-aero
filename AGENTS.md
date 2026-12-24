@@ -31,7 +31,7 @@ every pull request.
 
 | Path              | What it holds                                                                             |
 | ----------------- | ----------------------------------------------------------------------------------------- |
-| `aero.config.js`  | Name, texts, tint, logo, wallpaper, startup sound, source address and the list of windows |
+| `aero.config.js`  | Name, texts, tint, pictures, startup sound, source address, proxy and the list of windows |
 | `content/`        | The person, projects, notes and songs the windows show, as plain data                     |
 | `windows/<id>.js` | One module for each window: `export function render(host, context)`                       |
 | `windows/music/`  | The songs that Music plays, as MP3 files                                                  |
@@ -40,7 +40,7 @@ every pull request.
 | `src/proxy.js`    | The page's side of a proxy: what it sends, and the replies it accepts                     |
 | `docs/proxy.md`   | The brief for building a proxy, so that a language model can answer too                   |
 | `src/types.js`    | The shapes of the configuration, the content and a window module                          |
-| `brand/`          | Logo, its icons and the wallpaper, under their own terms                                  |
+| `brand/`          | Logo, its icons, the wallpaper and the picture for shared links, under their own terms    |
 | `scripts/steps/`  | The build, as numbered steps run in order                                                 |
 | `tests/unit/`     | `node:test` tests                                                                         |
 | `tests/e2e/`      | Playwright tests, in Chromium and WebKit, at desktop and phone sizes                      |
@@ -52,13 +52,16 @@ All of it happens in `aero.config.js`, `content/`, `media.json` and `README.md`,
 and in new files such as a logo. The code and the tests stay as they are: the
 tests take what they expect from the configuration and the content.
 
-1. In `aero.config.js`, change the name, the texts and the tint, and set
-   `repository` to the new source address, or `null`. A window can be taken off
-   the list, but its files stay, because the tests use them. Its pictures and
-   sounds are published all the same, and so are `person.js`, `projects.js` and
-   `notes.js` in `content/`. At the top of `README.md`, point the CI badge and
-   the link to the live desktop at the new repository and site, and replace or
-   remove the picture, which shows this project's name and logo.
+1. In `aero.config.js`, change the name, the texts, the tint and the title of
+   the window `ask`, which is the assistant's name, and set `repository` to the
+   new source address, or `null`. A window can be taken off the list, but its
+   files stay, because the tests use them. Its pictures and sounds are published
+   all the same, and so are `person.js`, `projects.js` and `notes.js` in
+   `content/`. At the top of `README.md`, point the CI badge, the link to the
+   live desktop and the address to clone at the new repository and site, and
+   replace or remove the picture, which shows this project's name and logo. The
+   same picture is shown when somebody shares a link to the site: set `preview`
+   to another one, with an entry in `media.json`, or to `null`.
 2. In `content/`, replace the made-up person in `person.js` and set
    `fictional` to `false`; replace the entries of `projects.js` and
    `notes.js`, and put songs in `music.js`, as "Adding songs" says. A new
@@ -69,8 +72,9 @@ tests take what they expect from the configuration and the content.
    the logo, and the two icons that are now beside it, in `media.json`.
 4. Run `npm run check`. A wrong field stops the build with a line such as
    `content/notes.js: entry 1, date: must be a date such as "2026-12-16"`.
-5. Tell the person what is left to them: the settings on GitHub that the README
-   names, `listed` once they want to be found, and the licence: as `NOTICE.md`
+5. Ask the person whether search engines may show the site: `listed` is `true`,
+   and `false` asks them to stay away. Tell the person what is left to them: the
+   settings on GitHub that the README names, and the licence: as `NOTICE.md`
    stands, their own texts are under MIT too.
 
 ## Adding songs
@@ -132,8 +136,8 @@ Then, for each song:
 4. Build the window's elements with `el()` from `src/dom.js`. Text always goes
    in as text.
 
-The assistant, `content.json` and `llms.txt` hold what `content/` says, not what
-a new window says.
+The assistant, `content.json` and `llms.txt` hold the person, the projects and
+the notes, not the songs or what a new window says.
 
 ## The assistant
 
@@ -188,7 +192,9 @@ through its last section, and never write a key into a file, a commit or a chat.
 - No `innerHTML`, except for the project's own drawings in `src/icons.js` and
   the clock face.
 - Relative paths only: the site works under any path, such as a fork's Pages
-  address.
+  address. Only the picture of a shared link needs the whole address:
+  `pages.yml` gives it to the build as `--address`, and so must whoever
+  publishes the site elsewhere.
 - Every picture, sound or font has an entry in `media.json` that says where it
   comes from and under which terms. The leak scan refuses one that does not.
 - Types are JSDoc comments, checked by `tsc`. Formatting is Prettier's.
