@@ -38,6 +38,11 @@ jobs:
       - run: node scripts/build.js --address "$ADDRESS"
         env:
           ADDRESS: ${{ steps.pages.outputs.base_url }}
+      # Proves to Google who owns this address, for as long as the file is there. Only in this repository: a copy that
+      # published the file would let this owner claim the copy's address. A site of your own needs the name of your
+      # repository here, and the file that Google gives you.
+      - if: github.repository == 'rockaneroll/AnthoNIX-aero'
+        run: "printf 'google-site-verification: google7aaca07cf79bdce3.html' > dist/google7aaca07cf79bdce3.html"
       - run: node scripts/scan.js --dir dist
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
