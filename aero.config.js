@@ -22,7 +22,8 @@ export default {
   // null for none: then the startup screen runs at once, without waiting for a press.
   sound: 'sounds/startup.mp3',
 
-  // Where the source is: llms.txt and content.json point programs to it. null for none.
+  // Where the source is: "Make it yours" links to it, and llms.txt and content.json point programs to it.
+  // null for none.
   repository: 'https://github.com/rockaneroll/AnthoNIX-aero',
 
   // Where the assistant sends a question for a language model to answer: the address of a proxy you deploy yourself,
