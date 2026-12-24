@@ -1,6 +1,8 @@
 // Builds the site into dist/. It runs the files of scripts/steps/ in the order of their numbers and stops at the
 // first that fails; until all have passed, the last good dist/ stays as it was. Node alone is enough.
-//   node scripts/build.js [--config other.config.js] [--out folder]
+//   node scripts/build.js [--config other.config.js] [--out folder] [--address https://name.github.io/desk/]
+// --address says where the site will stand. The site works anywhere without it; only the picture that goes with a
+// shared link has to be named by its full address.
 import { existsSync, realpathSync, rmSync, statSync } from 'node:fs';
 import {
   chmod,
@@ -22,6 +24,7 @@ import { parseArgs } from 'node:util';
  * @property {string} root
  * @property {string} out
  * @property {string} configFile
+ * @property {string | null} address Where the site will stand, ending in "/"; null when nobody said.
  * @property {import('../src/types.js').Config} config Set by the first step.
  */
 
@@ -37,6 +40,7 @@ const { values } = parseArgs({
   options: {
     config: { type: 'string', default: join(root, 'aero.config.js') },
     out: { type: 'string', default: join(root, 'dist') },
+    address: { type: 'string' },
   },
 });
 
@@ -45,6 +49,14 @@ function stop(reason) {
   console.error(`\nNot built. ${reason}`);
   process.exit(1);
 }
+
+/** @param {string} text */
+const isAddress = (text) =>
+  /^https?:\/\/[^\s?#]+$/.test(text) && URL.canParse(text);
+if (values.address !== undefined && !isAddress(values.address))
+  stop(
+    `--address must be the address of the site, such as "https://name.github.io/desk/", and not "${values.address}".`,
+  );
 
 /** The files in a folder, with "/" between the parts of a path. Links count as files. @param {string} folder */
 const filesIn = async (folder) =>
@@ -85,6 +97,9 @@ const build = /** @type {Build} */ ({
   root,
   out: draft,
   configFile: resolve(values.config),
+  address: values.address
+    ? new URL(values.address.replace(/\/*$/, '/')).href
+    : null,
 });
 // Node leaves with this code when a file waits, at its top, for something that never comes.
 process.on('exit', (code) => {

@@ -8,6 +8,10 @@ export default {
   description: 'A Frutiger Aero desktop that lives in a web page.',
   lang: 'en',
 
+  // The picture shown when somebody shares a link to the site. This one has this project's name and logo on it: give
+  // the path of your own, 1280 by 640 pixels, or null for none.
+  preview: 'brand/social-preview.png',
+
   // Search engines are asked to stay away until this is true.
   listed: false,
 

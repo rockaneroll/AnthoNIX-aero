@@ -17,7 +17,7 @@ const FIELDS = [
   'windows',
 ];
 /** Fields a configuration may leave out: one made before they came still builds. */
-const OPTIONAL = ['proxy'];
+const OPTIONAL = ['preview', 'proxy'];
 const WINDOW_FIELDS = ['id', 'title', 'icon'];
 
 /** @param {unknown} value */
@@ -81,6 +81,8 @@ export async function configProblems(config, root) {
       problems.push(...fileProblems(field, config[field], root, PICTURE));
   if ('sound' in config && config.sound !== null)
     problems.push(...fileProblems('sound', config.sound, root, SOUND));
+  if ('preview' in config && config.preview !== null)
+    problems.push(...fileProblems('preview', config.preview, root, PREVIEW));
   if (
     'repository' in config &&
     config.repository !== null &&
@@ -106,6 +108,11 @@ export async function configProblems(config, root) {
 const PICTURE = {
   kinds: /\.(svg|png|webp|jpe?g|avif)$/i,
   wrong: 'must be the path of a picture',
+};
+/** What the services that show a shared link can draw: no SVG. */
+const PREVIEW = {
+  kinds: /\.(png|jpe?g|webp)$/i,
+  wrong: 'must be the path of a PNG, JPEG or WebP picture, or null for none',
 };
 const SOUND = {
   kinds: /\.(mp3|m4a|ogg|opus|wav)$/i,

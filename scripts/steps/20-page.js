@@ -23,7 +23,7 @@ const escapeHtml = (text) =>
   );
 
 /** @param {import('../build.js').Build} build */
-export async function run({ root, out, config }) {
+export async function run({ root, out, config, address }) {
   /** @type {Record<string, string>} */
   const values = {
     name: escapeHtml(config.name),
@@ -68,6 +68,15 @@ export async function run({ root, out, config }) {
         '<link rel="alternate" type="text/plain" href="llms.txt" title="The person, the projects and the notes, for language models" />',
       ].join('\n    ')
     : '';
+  // The picture that goes with a shared link. It and the site have to be named by their full addresses here.
+  values.card =
+    address && config.preview
+      ? [
+          `<meta property="og:url" content="${escapeHtml(address)}" />`,
+          `<meta property="og:image" content="${escapeHtml(new URL(config.preview, address).href)}" />`,
+          '<meta name="twitter:card" content="summary_large_image" />',
+        ].join('\n    ')
+      : '<meta name="twitter:card" content="summary" />';
   // The proxy that the assistant asks, when there is one: the page may send it questions, and talk to nothing else. The
   // configuration check has made sure that it is a plain address.
   values.connect = config.proxy

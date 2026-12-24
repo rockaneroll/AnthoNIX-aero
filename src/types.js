@@ -20,6 +20,8 @@
  * @property {string | null} sound Played as the startup screen begins; null for none.
  * @property {string | null} repository Where the source is, for people and programs that want to build on it.
  * @property {WindowEntry[]} windows
+ * @property {string | null} [preview] The picture shown when somebody shares a link to the site. Null, or left out,
+ *   for none.
  * @property {string | null} [proxy] Where the assistant sends a question for a language model to answer: the address of
  *   a proxy that keeps the key, as docs/proxy.md describes. Null, or left out, for none.
  */
