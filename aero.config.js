@@ -4,12 +4,17 @@
 /** @type {import('./src/types.js').Config} */
 export default {
   name: 'AnthoNIX Aero',
-  title: 'AnthoNIX Aero',
-  description: 'A Frutiger Aero desktop that lives in a web page.',
+  title: 'AnthoNIX Aero: a Frutiger Aero website template',
+  description:
+    'A free website template that looks and works like a Windows Vista desktop, in the Frutiger Aero style.',
   lang: 'en',
 
-  // Search engines are asked to stay away until this is true.
-  listed: false,
+  // The picture shown when somebody shares a link to the site. This one has this project's name and logo on it: give
+  // the path of your own, 1280 by 640 pixels, or null for none.
+  preview: 'brand/social-preview.png',
+
+  // Whether search engines may show the page. Set it to false while they should wait.
+  listed: true,
 
   // The tint of the glass, as #rrggbb. The wallpaper shows through it: over the blue one a warm tint turns greyish.
   tint: '#3aa0e8',
@@ -22,7 +27,8 @@ export default {
   // null for none: then the startup screen runs at once, without waiting for a press.
   sound: 'sounds/startup.mp3',
 
-  // Where the source is: llms.txt and content.json point programs to it. null for none.
+  // Where the source is: "Make it yours" links to it, and llms.txt and content.json point programs to it.
+  // null for none.
   repository: 'https://github.com/rockaneroll/AnthoNIX-aero',
 
   // Where the assistant sends a question for a language model to answer: the address of a proxy you deploy yourself,

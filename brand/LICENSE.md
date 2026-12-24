@@ -18,5 +18,6 @@ You may not, without written permission:
 - use the name or the logo for a different project, or in a way that suggests
   that your project is the original or is endorsed by it.
 
-To drop them from your site, set your own `name`, `logo` and `wallpaper` in
-`aero.config.js`.
+To drop them from your site, set your own `name`, `title`, `logo`, `wallpaper`
+and `preview` in `aero.config.js`. The song in `content/music.js` names the
+project as its artist.

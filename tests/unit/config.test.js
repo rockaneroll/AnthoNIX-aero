@@ -83,6 +83,19 @@ test('the sound is a sound file of the project, or null for none', async () => {
   assert.match((await problems({ sound: '../x.mp3' }))[0], /^sound: .*inside/);
 });
 
+test('the picture of a shared link is one that other sites can show, and may be null or left out', async () => {
+  assert.ok(!('preview' in config));
+  assert.deepEqual(await problems({ preview: null }), []);
+  assert.deepEqual(await problems({ preview: 'pictures/none.png' }), [
+    'preview: there is no file "pictures/none.png"',
+  ]);
+  for (const preview of ['pictures/logo.svg', '', true])
+    assert.match(
+      (await problems({ preview }))[0],
+      /^preview: must be the path of a PNG, JPEG or WebP picture, or null/,
+    );
+});
+
 test('the repository is an https address, or null for none', async () => {
   assert.deepEqual(await problems({ repository: 'https://example.com/x' }), []);
   for (const repository of [

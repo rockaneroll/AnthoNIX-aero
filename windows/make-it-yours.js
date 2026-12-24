@@ -1,16 +1,24 @@
 // How to turn this desktop into your own.
+import { anchor } from '../src/content.js';
 import { el } from '../src/dom.js';
 
 const code = (/** @type {string} */ text) => el('code', {}, text);
 
 /** @type {import('../src/types.js').WindowModule['render']} */
-export function render(host) {
+export function render(host, { config }) {
+  const { repository } = config;
   host.append(
     el('h3', {}, 'Two places make it yours'),
     el(
       'ol',
       {},
-      el('li', {}, 'Fork the repository.'),
+      el(
+        'li',
+        {},
+        'Fork ',
+        repository ? anchor(repository, 'the repository') : 'the repository',
+        '.',
+      ),
       el(
         'li',
         {},
@@ -45,7 +53,7 @@ export function render(host) {
       {},
       'Build the proxy that ',
       code('docs/proxy.md'),
-      ' describes, which an AI agent can do from that page alone, and put its address in ',
+      ' describes, yourself or with an AI agent, and put its address in ',
       code('proxy'),
       '. The assistant answers from the desktop whenever it cannot.',
     ),
@@ -55,7 +63,9 @@ export function render(host) {
       {},
       'Add a line to ',
       code('windows'),
-      ' in the same file, then a file named after its id in the ',
+      ' in ',
+      code('aero.config.js'),
+      ', then a file named after its id in the ',
       code('windows'),
       ' folder.',
     ),

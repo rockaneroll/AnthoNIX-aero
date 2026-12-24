@@ -1,6 +1,7 @@
 // Copies what the page loads and nothing else: the desktop's code, the configured windows with the files they
 // import, the pictures and sounds in windows/, the logo with the icons made from it, the wallpaper and the startup
-// sound, and the terms that go with them. A window that is not in the configuration stays home.
+// sound, and the terms that go with them. A window that is not in the configuration stays home. The picture of a
+// shared link goes along when the page can name it.
 import { existsSync } from 'node:fs';
 import { cp, mkdir, readdir, readFile } from 'node:fs/promises';
 import { dirname, join, posix, relative, sep } from 'node:path';
@@ -32,7 +33,7 @@ function withImports(root, path) {
 }
 
 /** @param {import('../build.js').Build} build */
-export async function run({ root, out, config }) {
+export async function run({ root, out, config, address }) {
   const code = new Set(
     config.windows.flatMap(({ id }) => withImports(root, `windows/${id}.js`)),
   );
@@ -70,9 +71,10 @@ export async function run({ root, out, config }) {
     config.logo,
     config.wallpaper,
     config.sound,
+    address ? config.preview : null,
     ...Object.values(icons ?? {}),
   ]
-    .filter((x) => x !== null)
+    .filter((x) => typeof x === 'string')
     .map((x) => posix.normalize(x));
   const terms = [...new Set(pictures.map((x) => posix.dirname(x)))]
     .map((folder) => posix.join(folder, 'LICENSE.md'))

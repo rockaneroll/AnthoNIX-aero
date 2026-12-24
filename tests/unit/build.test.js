@@ -31,8 +31,8 @@ after(() =>
 writeFileSync(join(folder, 'package.json'), '{"type":"module"}');
 const out = join(folder, 'site');
 
-/** @param {object} change @param {string} [to] */
-function build(change, to = out) {
+/** @param {object} change @param {string} [to] @param {string[]} more What else to call the build with. */
+function build(change, to = out, ...more) {
   const file = join(folder, `config-${Math.random().toString(36).slice(2)}.js`);
   writeFileSync(
     file,
@@ -40,7 +40,7 @@ function build(change, to = out) {
   );
   return spawnSync(
     'node',
-    ['scripts/build.js', '--config', file, '--out', to],
+    ['scripts/build.js', '--config', file, '--out', to, ...more],
     {
       cwd: root,
       encoding: 'utf8',
@@ -249,6 +249,56 @@ test('search engines stay away until the configuration lets them in', () => {
   assert.match(site(), /name="robots" content="noindex, nofollow"/);
   build({ listed: true });
   assert.match(site(), /name="robots" content="index, follow"/);
+});
+
+test('a shared link gets a picture once the build knows where the site will stand', () => {
+  const preview = 'pictures/shared.png';
+  writeFileSync(join(root, preview), 'x');
+  const page = () => readFileSync(join(out, 'index.html'), 'utf8');
+  for (const [given, address] of [
+    ['https://name.github.io/desk', 'https://name.github.io/desk/'],
+    ['https://name.github.io/desk/', 'https://name.github.io/desk/'],
+    ['https://name.github.io', 'https://name.github.io/'],
+    ['http://www.example.com', 'http://www.example.com/'],
+    ['https://name.github.io/a&b', 'https://name.github.io/a&amp;b/'],
+  ]) {
+    assert.equal(build({ preview }, out, '--address', given).status, 0, given);
+    for (const part of [
+      `property="og:url" content="${address}"`,
+      `property="og:image" content="${address}${preview}"`,
+      'name="twitter:card" content="summary_large_image"',
+    ])
+      assert.ok(page().includes(part), part);
+    assert.ok(existsSync(join(out, preview)), given);
+  }
+  // With no address, or no picture, the page names none and none is published.
+  for (const [change, ...more] of /** @type {[object, ...string[]][]} */ ([
+    [{ preview }],
+    [{ preview: null }, '--address', 'https://name.github.io'],
+    [{}, '--address', 'https://name.github.io'],
+  ])) {
+    assert.equal(build(change, out, ...more).status, 0);
+    assert.doesNotMatch(page(), /og:url|og:image|summary_large_image/);
+    assert.match(page(), /name="twitter:card" content="summary"/);
+    assert.ok(!existsSync(join(out, preview)));
+  }
+});
+
+test('an address that is not one stops the build', () => {
+  for (const address of [
+    '',
+    'name.github.io',
+    'ftp://name.github.io',
+    'https://',
+    'https://name.github.io:desk',
+    'https://name.github.io/a desk',
+    'https://name.github.io/?desk',
+    'https://name.github.io/#desk',
+  ]) {
+    const run = build({}, out, '--address', address);
+    assert.equal(run.status, 1, address);
+    assert.match(run.stderr, /--address must be /, address);
+  }
 });
 
 test('a wrong configuration stops the build, names the field and keeps the last good site', () => {

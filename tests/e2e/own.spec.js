@@ -1,6 +1,6 @@
 // The site as aero.config.js describes it, whatever that is.
 import config from '../../aero.config.js';
-import { arrive, expect, openIcon, test } from './problems.js';
+import { arrive, expect, openIcon, opensSafely, test } from './problems.js';
 
 test('every configured window opens from its icon and closes again', async ({
   page,
@@ -25,6 +25,21 @@ test('every configured window opens from its icon and closes again', async ({
     await opened.locator('.window-close').click();
     await expect(opened).toHaveCount(0);
   }
+});
+
+test('Make it yours leads to the source, when the configuration says where that is', async ({
+  page,
+}, info) => {
+  const id = 'make-it-yours';
+  test.skip(!config.windows.some((entry) => entry.id === id), 'not listed');
+  await arrive(page, info.config.metadata.own);
+  await openIcon(page, id);
+  const opened = page.locator(`[data-window="${id}"]`);
+  await expect(opened).toContainText('Fork the repository');
+  const link = opened.getByRole('link', { name: 'the repository' });
+  if (config.repository)
+    await opensSafely(link, 'the repository', config.repository);
+  else await expect(link).toHaveCount(0);
 });
 
 test('the page lets nothing run or load but its own files', async ({
