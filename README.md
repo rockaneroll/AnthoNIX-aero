@@ -86,7 +86,8 @@ again.
 5. Run `npm run build` and `npm run scan`. The first names the file, the entry
    and the field when something is wrong, and the second names what should not
    be public. Then push to `main`: every push publishes the site, about a minute
-   later, and **Settings → Pages** shows its address.
+   later, and **Settings → Pages** shows its address. CI also checks the
+   formatting: after `npm install`, `npm run format` puts it right.
 
 An AI agent can do steps 3 and 4 with you:
 [AGENTS.md](AGENTS.md#making-it-someones-own) tells it how.
@@ -169,15 +170,15 @@ What else you may want to change, or to know:
 
 ## How it is put together
 
-| Folder           | What is in it                                                        |
-| ---------------- | -------------------------------------------------------------------- |
-| `src/`           | The desktop itself                                                   |
-| `windows/`       | One file for each window, and the song in Music                      |
-| `content/`       | The person, the projects and the notes that the windows show         |
-| `brand/`         | Logo, icons, wallpaper and the main picture, with terms of their own |
-| `sounds/`        | The startup sound, made from sine waves and noise                    |
-| `scripts/steps/` | The build: small numbered steps, run in order                        |
-| `docs/`          | The other pictures in this file, and the brief for a proxy           |
+| Folder           | What is in it                                                              |
+| ---------------- | -------------------------------------------------------------------------- |
+| `src/`           | The desktop itself                                                         |
+| `windows/`       | One file for each window, and the song in Music                            |
+| `content/`       | The person, the projects and the notes that the windows show               |
+| `brand/`         | Logo, icons, wallpaper and the picture at the top, with terms of their own |
+| `sounds/`        | The startup sound, made from sine waves and noise                          |
+| `scripts/steps/` | The build: small numbered steps, run in order                              |
+| `docs/`          | The other pictures in this file, and the brief for a proxy                 |
 
 To work on the code, run `npm install`, then `npm run check`. The browser tests
 are `npm run e2e`, after `npx playwright install chromium webkit` once.

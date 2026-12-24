@@ -61,7 +61,7 @@ tests take what they expect from the configuration and the content.
    live desktop and the address to clone at the new repository and site, and
    replace or remove the picture, which shows this project's name and logo. The
    same picture is shown when somebody shares a link to the site: set `preview`
-   to another one, with an entry in `media.json`, or to `null`.
+   to another one outside `brand/`, with an entry in `media.json`, or to `null`.
 2. In `content/`, replace the made-up person in `person.js` and set
    `fictional` to `false`; replace the entries of `projects.js` and
    `notes.js`, and put songs in `music.js`, as "Adding songs" says. A new
